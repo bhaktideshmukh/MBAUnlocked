@@ -238,3 +238,31 @@
   border: 1px solid var(--border-color);
   color: var(--foreground);
 }
+
+.formErrorBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.fieldError {
+  color: #f87171;
+  font-size: 0.82rem;
+  margin-top: 0.1rem;
+}
+
+.fieldHint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.inputError {
+  border-color: #f87171 !important;
+}

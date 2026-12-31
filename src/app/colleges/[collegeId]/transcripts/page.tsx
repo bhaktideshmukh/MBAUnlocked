@@ -1,10 +1,51 @@
+import { cache } from 'react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { COLLEGES } from '@/lib/data';
 import { prisma } from '@/lib/prisma';
-import Link from 'next/link';
-import { ArrowLeft, User, Calendar, CheckCircle, XCircle, Clock } from 'lucide-react';
-import styles from './transcripts.module.css';
+import TranscriptsExplorer, {
+  type ScoredSerializedTranscript,
+} from './TranscriptsExplorer';
 
-import TranscriptCard from '@/components/TranscriptCard';
+export const dynamic = 'force-dynamic';
+
+const getCollegeTranscripts = cache(async (collegeId: string) => {
+  return prisma.transcript.findMany({
+    where: { collegeId },
+    include: { questions: true },
+    orderBy: { date: 'desc' },
+  });
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ collegeId: string }>;
+}): Promise<Metadata> {
+  const { collegeId } = await params;
+  const college = COLLEGES.find((c) => c.id === collegeId);
+  if (!college) {
+    return {
+      title: 'College Not Found | MBAUnlocked',
+      description: 'The requested B-school could not be found on MBAUnlocked.',
+    };
+  }
+
+  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const label = count === 1 ? '1 Transcript' : `${count} Transcripts`;
+  const title = `${college.name} Interview Transcripts (${label}) | MBAUnlocked`;
+  const description = `Read ${count} real ${college.name} (${college.city}) MBA interview transcripts. Filter by season, verdict, background, and work experience.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+    },
+  };
+}
 
 export default async function TranscriptsPage({
   params,
@@ -14,86 +55,81 @@ export default async function TranscriptsPage({
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { collegeId } = await params;
-  const college = COLLEGES.find(c => c.id === collegeId);
+  const college = COLLEGES.find((c) => c.id === collegeId);
 
   if (!college) {
-    return <div className="p-8 text-center">College not found</div>;
+    notFound();
   }
 
-  const sp = (await Promise.resolve(searchParams || {})) as Record<string, string | string[] | undefined>;
+  const sp = (await Promise.resolve(searchParams || {})) as Record<
+    string,
+    string | string[] | undefined
+  >;
 
   const cat = typeof sp.category === 'string' ? sp.category.trim() : '';
   const grad = typeof sp.gradField === 'string' ? sp.gradField.trim() : '';
   const gen = typeof sp.gender === 'string' ? sp.gender.trim() : '';
-  const percentileStr = typeof sp.catPercentile === 'string' ? sp.catPercentile.trim() : '';
+  const percentileStr =
+    typeof sp.catPercentile === 'string' ? sp.catPercentile.trim() : '';
 
   const hasProfile = Boolean(cat || grad || gen || percentileStr);
-  const userPercentile = percentileStr && !isNaN(parseFloat(percentileStr)) ? parseFloat(percentileStr) : null;
+  const userPercentile =
+    percentileStr && !Number.isNaN(parseFloat(percentileStr))
+      ? parseFloat(percentileStr)
+      : null;
 
-  // DB Fetch
-  const dbTranscripts = await prisma.transcript.findMany({
-    where: { collegeId: college.id },
-    include: { questions: true }
-  });
+  const dbTranscripts = await getCollegeTranscripts(college.id);
 
-  let scoredTranscripts = dbTranscripts.map(t => {
+  const scored: ScoredSerializedTranscript[] = dbTranscripts.map((t) => {
     let score = 0;
     if (hasProfile) {
       if (cat && t.category === cat) score += 10;
       if (grad && t.gradField === grad) score += 10;
       if (gen && t.gender === gen) score += 10;
-      if (userPercentile && t.catPercentile !== 'NA' && !isNaN(parseFloat(t.catPercentile)) && Math.abs(parseFloat(t.catPercentile) - userPercentile) <= 2) score += 5;
+      if (
+        userPercentile !== null &&
+        t.catPercentile !== 'NA' &&
+        !Number.isNaN(parseFloat(t.catPercentile)) &&
+        Math.abs(parseFloat(t.catPercentile) - userPercentile) <= 2
+      ) {
+        score += 5;
+      }
     }
-    return { transcript: t, score };
+
+    return {
+      score,
+      transcript: {
+        id: t.id,
+        collegeId: t.collegeId,
+        category: t.category,
+        gradField: t.gradField,
+        gender: t.gender,
+        catPercentile: t.catPercentile,
+        workExperience: t.workExperience,
+        companyName: t.companyName,
+        hasMasters: t.hasMasters,
+        panelSize: t.panelSize,
+        date: t.date.toISOString(),
+        createdAt: t.createdAt ? t.createdAt.toISOString() : null,
+        verdict: t.verdict,
+        anonymous: t.anonymous,
+        contactInfo: t.contactInfo,
+        fullText: t.fullText,
+        questions: t.questions.map((q) => ({ id: q.id, q: q.q, a: q.a })),
+      },
+    };
   });
 
-  // Sort by score descending
-  scoredTranscripts.sort((a, b) => b.score - a.score);
-
-  const exactMatches = scoredTranscripts.filter(s => s.score >= 30).map(s => s.transcript);
-  const similarMatches = scoredTranscripts.filter(s => s.score > 0 && s.score < 30).map(s => s.transcript);
-  const allOther = scoredTranscripts.filter(s => s.score === 0).map(s => s.transcript);
+  if (hasProfile) {
+    scored.sort((a, b) => b.score - a.score);
+  }
 
   return (
-    <div className={styles.container}>
-      <header className={styles.header}>
-        <Link href={`/colleges/${collegeId}`} className={styles.backLink}>
-          <ArrowLeft size={18} /> Back to Profile
-        </Link>
-        <h1>{college.name} Transcripts</h1>
-        {hasProfile && <p>Showing matched results for your profile.</p>}
-        {!hasProfile && <p>Showing all available transcripts.</p>}
-      </header>
-
-      <div className={styles.feed}>
-        {hasProfile && exactMatches.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>🎯 Exact Matches</h2>
-            {exactMatches.map(t => <TranscriptCard key={t.id} t={t} highlight={true} />)}
-          </section>
-        )}
-
-        {hasProfile && similarMatches.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>🔍 Similar Profiles</h2>
-            {similarMatches.map(t => <TranscriptCard key={t.id} t={t} highlight={false} />)}
-          </section>
-        )}
-
-        {(!hasProfile || (exactMatches.length === 0 && similarMatches.length === 0) || allOther.length > 0) && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>
-              {hasProfile ? 'Other Transcripts' : 'All Transcripts'}
-            </h2>
-            {allOther.length > 0 ? allOther.map(t => <TranscriptCard key={t.id} t={t} highlight={false} />) : (
-              !hasProfile && dbTranscripts.map(t => <TranscriptCard key={t.id} t={t} highlight={false} />)
-            )}
-            {dbTranscripts.length === 0 && (
-              <div className={styles.empty}>No transcripts available yet. Be the first to add one!</div>
-            )}
-          </section>
-        )}
-      </div>
-    </div>
+    <TranscriptsExplorer
+      collegeId={college.id}
+      collegeName={college.name}
+      items={scored}
+      hasProfile={hasProfile}
+    />
   );
 }

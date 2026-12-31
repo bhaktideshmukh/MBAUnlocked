@@ -1,42 +1,54 @@
 'use server';
 
 import { prisma } from '@/lib/prisma';
-export async function addExperienceAction(formDataRaw: any, _: any) {
+import { validateExperienceSubmission } from '@/lib/validation';
+
+export interface AddExperienceResult {
+  success?: boolean;
+  id?: string;
+  error?: string;
+  fieldErrors?: Record<string, string>;
+}
+
+export async function addExperienceAction(
+  formDataRaw: Record<string, unknown>,
+  _unused?: unknown
+): Promise<AddExperienceResult> {
+  void _unused;
+
+  const validation = validateExperienceSubmission(formDataRaw || {});
+  if (!validation.valid || !validation.data) {
+    return {
+      error: validation.formError || 'Please fix the highlighted fields before submitting.',
+      fieldErrors: validation.fieldErrors,
+    };
+  }
+
   try {
-    // Parse panelSize (fallback to 2 if empty or invalid)
-    let panelSize = parseInt(formDataRaw.panelSize, 10);
-    if (isNaN(panelSize)) {
-      panelSize = 2;
-    }
-
-    // Parse date (fallback to current date if empty or invalid)
-    let interviewDate = new Date(formDataRaw.date);
-    if (!formDataRaw.date || isNaN(interviewDate.getTime())) {
-      interviewDate = new Date();
-    }
-
     const newTranscript = await prisma.transcript.create({
       data: {
-        collegeId: formDataRaw.collegeId,
-        category: formDataRaw.category || 'NA',
-        gradField: formDataRaw.gradField || 'NA',
-        gender: formDataRaw.gender || 'NA',
-        catPercentile: formDataRaw.catPercentile || 'NA',
-        workExperience: formDataRaw.workExperience || 'NA',
-        companyName: formDataRaw.companyName || null,
-        hasMasters: formDataRaw.hasMasters === true || formDataRaw.hasMasters === 'true',
-        panelSize: panelSize,
-        date: interviewDate,
-        verdict: formDataRaw.verdict || 'Unknown',
-        anonymous: formDataRaw.anonymous === 'yes' || formDataRaw.anonymous === true,
-        contactInfo: formDataRaw.contactInfo || null,
-        fullText: formDataRaw.fullText || null
-      }
+        collegeId: validation.data.collegeId,
+        category: validation.data.category,
+        gradField: validation.data.gradField,
+        gender: validation.data.gender,
+        catPercentile: validation.data.catPercentile,
+        workExperience: validation.data.workExperience,
+        companyName: validation.data.companyName,
+        hasMasters: validation.data.hasMasters,
+        panelSize: validation.data.panelSize,
+        date: validation.data.date,
+        verdict: validation.data.verdict,
+        anonymous: validation.data.anonymous,
+        contactInfo: validation.data.contactInfo,
+        fullText: validation.data.fullText,
+      },
     });
 
     return { success: true, id: newTranscript.id };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error adding experience:', error);
-    return { error: `Submission failed: ${error.message || 'Database error'}` };
+    return {
+      error: 'Could not save your experience right now. Please try again.',
+    };
   }
 }

@@ -1,30 +1,57 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
+import { prisma } from '@/lib/prisma';
 import { COLLEGES } from '@/lib/data';
-import styles from './colleges.module.css';
-import { Building2, ChevronRight } from 'lucide-react';
+import { getInterviewSeasonYear } from '@/lib/format';
+import type { CollegeWithStats } from '@/lib/college-filters';
+import CollegesExplorer from './CollegesExplorer';
 
-export default function CollegesPage() {
-  return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Select Your College</h1>
-        <p className={styles.subtitle}>Choose your dream B-School to view specific interview transcripts.</p>
-      </div>
+export const dynamic = 'force-dynamic';
 
-      <div className={styles.grid}>
-        {COLLEGES.map((college, index) => (
-          <Link href={`/colleges/${college.id}`} key={college.id} className={styles.card} style={{ animationDelay: `${index * 0.1}s` }}>
-            <div className={styles.cardIcon}>
-              <Building2 size={32} />
-            </div>
-            <div className={styles.cardContent}>
-              <h2>{college.name}</h2>
-              <p>Explore Transcripts</p>
-            </div>
-            <ChevronRight className={styles.cardArrow} />
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: `Browse ${COLLEGES.length} Colleges & Admission Routes | MBAUnlocked`,
+  description:
+    'Explore real MBA WAT-PI interview transcripts across 40 colleges and admission routes (including IIMs, XLRI, FMS, ISB, SPJIMR, IITs, CAP, and JAP/SAP) with live counts and season info.',
+  openGraph: {
+    title: `Browse ${COLLEGES.length} Colleges & Admission Routes | MBAUnlocked`,
+    description:
+      'Explore real MBA WAT-PI interview transcripts across 40 colleges and admission routes with live transcript counts, city search, and sorting.',
+    type: 'website',
+  },
+};
+
+export default async function CollegesPage() {
+  const now = new Date();
+
+  const [countAggregates, validDateAggregates] = await Promise.all([
+    prisma.transcript.groupBy({
+      by: ['collegeId'],
+      _count: { _all: true },
+    }),
+    prisma.transcript.groupBy({
+      by: ['collegeId'],
+      where: {
+        date: {
+          gte: new Date('2015-01-01T00:00:00.000Z'),
+          lte: now,
+        },
+      },
+      _max: { date: true },
+    }),
+  ]);
+
+  const countMap = new Map(countAggregates.map((a) => [a.collegeId, a._count._all]));
+  const latestDateMap = new Map(validDateAggregates.map((a) => [a.collegeId, a._max.date]));
+
+  const collegesWithStats: CollegeWithStats[] = COLLEGES.map((college) => {
+    const latestDate = latestDateMap.get(college.id) ?? null;
+    return {
+      id: college.id,
+      name: college.name,
+      city: college.city,
+      transcriptCount: countMap.get(college.id) ?? 0,
+      latestSeason: getInterviewSeasonYear(latestDate, now),
+    };
+  });
+
+  return <CollegesExplorer colleges={collegesWithStats} />;
 }

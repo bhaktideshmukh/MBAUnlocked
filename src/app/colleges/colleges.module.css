@@ -1,16 +1,17 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: 3rem 1.5rem 4rem;
+  width: 100%;
 }
 
 .header {
   text-align: center;
-  margin-bottom: 4rem;
+  margin-bottom: 2.5rem;
 }
 
 .title {
-  font-size: 3rem;
+  font-size: clamp(2rem, 4vw, 3rem);
   background: linear-gradient(to right, var(--foreground), var(--text-muted));
   -webkit-background-clip: text;
   background-clip: text;
@@ -19,61 +20,148 @@
 
 .subtitle {
   color: var(--text-muted);
-  font-size: 1.25rem;
-  margin-top: 1rem;
+  font-size: 1.1rem;
+  margin-top: 0.75rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.searchWrapper {
+  position: relative;
+  flex: 1 1 280px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: 2.6rem !important;
+  padding-right: 2.4rem !important;
+}
+
+.clearInlineBtn {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clearInlineBtn:hover {
+  color: var(--foreground);
+}
+
+.sortWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+}
+
+.sortLabel {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sortSelect {
+  min-width: 175px;
+  cursor: pointer;
+}
+
+.resultMeta {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1.25rem;
 }
 
 .card {
   display: flex;
-  align-items: center;
-  padding: 1.5rem;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 1.25rem 1.35rem;
   background: var(--surface-1);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   transition: all var(--transition-normal);
-  animation: fadeUp 0.5s ease-out forwards;
-  opacity: 0;
-  transform: translateY(20px);
+}
+
+.cardLow {
+  opacity: 0.92;
 }
 
 .card:hover {
   background: var(--surface-2);
   border-color: var(--accent-primary);
-  transform: translateY(-4px) !important;
-  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.1);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(139, 92, 246, 0.12);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .cardIcon {
-  width: 60px;
-  height: 60px;
-  background: rgba(139, 92, 246, 0.1);
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: rgba(139, 92, 246, 0.12);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--accent-primary);
-  margin-right: 1.5rem;
+}
+
+.cardContent {
+  min-width: 0;
+  flex: 1;
 }
 
 .cardContent h2 {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   margin-bottom: 0.25rem;
   color: var(--foreground);
 }
 
-.cardContent p {
+.cityRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+  margin: 0;
 }
 
 .cardArrow {
-  margin-left: auto;
+  flex-shrink: 0;
   color: var(--text-muted);
   transition: transform var(--transition-fast);
 }
@@ -83,9 +171,115 @@
   transform: translateX(4px);
 }
 
-@keyframes fadeUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+.statsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-full);
+}
+
+.countHigh {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.4);
+}
+
+.countMid {
+  background: rgba(59, 130, 246, 0.15);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.countLow {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.seasonBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.volumeBarTrack {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.volumeBarFill {
+  height: 100%;
+  background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+  border-radius: var(--radius-full);
+}
+
+.emptyState {
+  text-align: center;
+  padding: 3.5rem 1.5rem;
+  background: var(--surface-1);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.skeletonCard {
+  height: 148px;
+  border: 1px solid var(--border-color);
+}
+
+.errorState {
+  max-width: 560px;
+  margin: 4rem auto;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: var(--surface-1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.errorState p {
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 2rem 1rem 3rem;
+  }
+
+  .sortWrapper {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sortSelect {
+    flex: 1;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
   }
 }

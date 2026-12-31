@@ -1,11 +1,20 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import type { Metadata } from 'next';
+import './globals.css';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: "MBAUnlocked | India's Premium MBA Interview Transcripts",
-  description: "Find your exact match. Read interview transcripts from top IIMs and other b-schools based on your exact profile.",
+  metadataBase: new URL('https://mba-unlocked.vercel.app'),
+  title: 'MBAUnlocked | Real Indian MBA Interview Transcripts',
+  description:
+    'Find real WAT-PI interview transcripts from top IIMs, XLRI, FMS, ISB, IITs, and other Indian B-schools filtered to your profile.',
+  openGraph: {
+    siteName: 'MBAUnlocked',
+    type: 'website',
+    title: 'MBAUnlocked | Real Indian MBA Interview Transcripts',
+    description:
+      'Find real WAT-PI interview transcripts from top IIMs, XLRI, FMS, ISB, IITs, and other Indian B-schools filtered to your profile.',
+  },
 };
 
 export default async function RootLayout({

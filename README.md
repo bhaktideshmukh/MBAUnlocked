@@ -23,7 +23,7 @@ Securing an interview call from premier Indian business schools (IIM Ahmedabad, 
 
 ## ✨ Features
 
-- 🏛️ **40+ College Dashboards**: Dedicated hubs for top-tier Indian MBA institutions (IIM A/B/C/L/K/I/M, FMS, XLRI, SPJIMR, MDI, IIFT, IIT SJMSOM/VGSOM, etc.).
+- 🏛️ **40 Colleges & Admission Routes**: Dedicated hubs for top-tier Indian MBA institutions and consortium admission routes (IIM A/B/C/L/K/I/M, FMS, XLRI, SPJIMR, MDI, IIFT, IIT DMS/SJMSOM/VGSOM/Kanpur/Madras, IIM CAP, IIM JAP/SAP, etc.).
 - 🔍 **Granular Profile Filtering**: Search interview transcripts by:
   - **Category**: General, OBC, SC, ST, EWS
   - **Academic Background**: Engineering, Commerce, Arts, Science, Medical

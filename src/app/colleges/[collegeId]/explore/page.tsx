@@ -3,6 +3,7 @@
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { COLLEGES, CATEGORIES, GRAD_FIELDS, GENDERS } from '@/lib/data';
+import { formatCategoryOptionLabel } from '@/lib/format';
 import styles from '../questionnaire.module.css';
 import { ArrowRight, SkipForward } from 'lucide-react';
 
@@ -56,7 +57,7 @@ export default function QuestionnairePage({ params }: { params: Promise<{ colleg
             <label>Category</label>
             <select name="category" className="input-field" value={formData.category} onChange={handleChange}>
               <option value="">Select Category</option>
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              {CATEGORIES.map(c => <option key={c} value={c}>{formatCategoryOptionLabel(c)}</option>)}
             </select>
           </div>
 
@@ -72,7 +73,7 @@ export default function QuestionnairePage({ params }: { params: Promise<{ colleg
             <label>Gender</label>
             <select name="gender" className="input-field" value={formData.gender} onChange={handleChange}>
               <option value="">Select Gender</option>
-              {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
+              {GENDERS.map(g => <option key={g} value={g}>{formatCategoryOptionLabel(g)}</option>)}
             </select>
           </div>
 
@@ -81,7 +82,7 @@ export default function QuestionnairePage({ params }: { params: Promise<{ colleg
             <input 
               type="text" 
               name="catPercentile" 
-              placeholder="e.g. 99.5 or NA" 
+              placeholder="e.g. 99.5 (optional)" 
               className="input-field" 
               value={formData.catPercentile} 
               onChange={handleChange} 

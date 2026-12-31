@@ -64,3 +64,18 @@ model AiPredictionCache {
   questions   Json
   createdAt   DateTime @default(now())
 }
+
+model Report {
+  id            String   @id @default(uuid())
+  transcriptId  String?
+  collegeId     String
+  category      String
+  message       String
+  reporterEmail String?
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([transcriptId])
+}
