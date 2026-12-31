@@ -597,7 +597,7 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
                 When you generate questions, the profile fields, SOP text, and CV text you enter above are sent to <strong>Google Gemini</strong>. Where past transcript Q&amp;A rows exist for the selected college, up to 5 transcripts&rsquo; questions are also included as style context; otherwise generation is profile-only.
               </p>
               <p style={{ margin: '0 0 0.4rem' }}>
-                Our database stores a one-way cryptographic hash of your inputs with the generated questions in a cache table and stores your IP address in rate-limit records to enforce the daily limit of <strong>3 AI-generated sets per IP per day</strong> (generic sample questions are returned when reached).
+                Our database stores a one-way cryptographic hash of your inputs with the generated questions in a cache table and stores your IP address (or account ID when signed in) in rate-limit records to enforce the daily limit of <strong>3 AI-generated sets per IP per 24 hours when signed out, or 5 per account per 24 hours when signed in</strong>. Cached repeats and generic fallback responses do not count toward your quota.
               </p>
               <p style={{ margin: 0 }}>
                 Read our{' '}
@@ -682,12 +682,14 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
 
       {questions.length > 0 && !loading && (
         <div style={{ animation: 'fadeIn 0.4s ease-out forwards' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Your Mock Interview Questions</h2>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>
+            {meta?.fallback ? 'Generic Sample Questions' : 'Your Mock Interview Questions'}
+          </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>
             {meta?.limitReached
-              ? 'Daily limit reached (3 AI-generated sets per IP per day). Showing generic sample questions.'
+              ? 'Daily AI generation limit reached (3 per IP when signed out, or 5 per account when signed in, per 24 hours). Showing generic sample questions — these are not AI-generated or personalised.'
               : meta?.fallback
-              ? 'Showing generic sample questions because the AI provider was unavailable.'
+              ? 'Showing generic sample questions (not AI-generated or personalised) because the AI service is currently unavailable. Your quota was not consumed.'
               : meta?.groundedInPastTranscripts
               ? `Generated with context from ${meta.contextQuestionCount} past Q&A items for ${activeCollege?.name ?? 'this college'}.`
               : `Generated from your profile only (no structured Q&A rows were found for ${activeCollege?.name ?? 'this college'}).`}

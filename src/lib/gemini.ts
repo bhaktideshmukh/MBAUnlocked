@@ -19,6 +19,13 @@ export function buildFallbackQuestions(targetCollege: string, gradField?: string
   ];
 }
 
+export type GeminiFailureReason =
+  | 'missing_api_key'
+  | 'rate_limited'
+  | 'timeout'
+  | 'provider_error'
+  | 'invalid_output';
+
 export type GeminiGenerationResult =
   | {
       ok: true;
@@ -27,13 +34,33 @@ export type GeminiGenerationResult =
     }
   | {
       ok: false;
-      reason: 'missing_api_key' | 'timeout' | 'provider_error' | 'invalid_output';
+      reason: GeminiFailureReason;
       questions: string[];
       attempts: number;
+      retryAfterSeconds?: number;
     };
 
+/**
+ * Only retry server-side transient errors (5xx).
+ * HTTP 429 is NOT retried — respect provider rate limits and Retry-After.
+ */
 function isTransientStatus(status: number): boolean {
-  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+  return status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+export function parseRetryAfterSeconds(headerVal: string | null): number | undefined {
+  if (!headerVal) return undefined;
+  const trimmed = headerVal.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    return Number.isFinite(secs) && secs >= 0 ? secs : undefined;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) {
+    const diff = Math.ceil((dateMs - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }
+  return undefined;
 }
 
 function parseGeminiText(rawText: string): string[] | null {
@@ -63,8 +90,8 @@ export interface GenerateWithGeminiOptions {
 
 /**
  * Calls Google Gemini with an explicit timeout, strict Zod output validation,
- * and at most ONE bounded retry on transient errors or malformed output.
- * Always resolves to a safe result or labelled fallback — never throws raw provider errors.
+ * and at most ONE bounded retry on 5xx/timeout/network/malformed output.
+ * Never retries HTTP 429 (respects Retry-After).
  */
 export async function generateQuestionsWithGemini(
   options: GenerateWithGeminiOptions
@@ -107,6 +134,16 @@ export async function generateQuestionsWithGemini(
           },
         }),
       });
+
+      if (response.status === 429) {
+        return {
+          ok: false,
+          reason: 'rate_limited',
+          questions: fallback,
+          attempts: attempt,
+          retryAfterSeconds: parseRetryAfterSeconds(response.headers.get('retry-after')),
+        };
+      }
 
       if (!response.ok) {
         lastReason = 'provider_error';

@@ -31,8 +31,8 @@ export default function RegisterPage() {
       
       router.push('/');
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to register');
     } finally {
       setLoading(false);
     }
@@ -52,9 +52,9 @@ export default function RegisterPage() {
         </div>
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>Password</label>
-          <input type="password" required minLength={8} className="input-field" value={password} onChange={e => setPassword(e.target.value)} />
+          <input type="password" required minLength={8} maxLength={72} className="input-field" value={password} onChange={e => setPassword(e.target.value)} />
           <p style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            At least 8 characters, including a letter and a number.
+            8–72 characters, including a letter and a number.
           </p>
         </div>
         {error && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.875rem' }}>{error}</div>}

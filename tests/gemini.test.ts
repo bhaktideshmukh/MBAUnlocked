@@ -43,6 +43,30 @@ describe('generateQuestionsWithGemini', () => {
     assert.ok(res.questions.length >= 3);
   });
 
+  it('does NOT retry HTTP 429 and surfaces Retry-After seconds', async () => {
+    let calls = 0;
+    const res = await generateQuestionsWithGemini({
+      apiKey: 'test-key',
+      systemPrompt: 'prompt',
+      targetCollege: 'IIM Calcutta',
+      backoffMs: 1,
+      fetchImpl: (async () => {
+        calls += 1;
+        return new Response('rate limited', {
+          status: 429,
+          headers: { 'Retry-After': '120' },
+        });
+      }) as typeof fetch,
+    });
+    assert.equal(calls, 1, 'Expected HTTP 429 not to be retried');
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.reason, 'rate_limited');
+      assert.equal(res.retryAfterSeconds, 120);
+    }
+    assert.ok(res.questions.length >= 3);
+  });
+
   it('retries once on transient 503 and returns validated output on success', async () => {
     let calls = 0;
     const res = await generateQuestionsWithGemini({

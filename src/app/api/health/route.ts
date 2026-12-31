@@ -8,6 +8,10 @@ const HEALTH_DB_TIMEOUT_MS = 3_000;
 export async function GET(req: Request) {
   const startedAt = Date.now();
   const requestId = createRequestId(req);
+  const aiStatus: 'configured' | 'not_configured' =
+    process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0
+      ? 'configured'
+      : 'not_configured';
 
   try {
     await withTimeout(prisma.$queryRaw`SELECT 1`, HEALTH_DB_TIMEOUT_MS, 'Health DB check');
@@ -25,7 +29,7 @@ export async function GET(req: Request) {
     return NextResponse.json(
       {
         status: 'ok',
-        checks: { db: 'ok' },
+        checks: { db: 'ok', ai: aiStatus },
         timestamp: new Date().toISOString(),
       },
       { status: 200, headers: { 'x-request-id': requestId, 'Cache-Control': 'no-store' } }
@@ -45,7 +49,7 @@ export async function GET(req: Request) {
     return NextResponse.json(
       {
         status: 'degraded',
-        checks: { db: 'error' },
+        checks: { db: 'error', ai: aiStatus },
         requestId,
         timestamp: new Date().toISOString(),
       },

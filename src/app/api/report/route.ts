@@ -4,6 +4,7 @@ import { submitReport } from '@/lib/report-service';
 import { extractClientIp } from '@/lib/client-ip';
 import { apiError, createRequestId, logEvent, readJsonBody } from '@/lib/errors';
 import { INPUT_LIMITS } from '@/lib/schemas';
+import { maybePurgeExpiredRows } from '@/lib/purge';
 
 export async function POST(req: Request) {
   const startedAt = Date.now();
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
   }
 
   const clientIp = extractClientIp(req.headers);
+  void maybePurgeExpiredRows(prisma).catch(() => {});
   const result = await submitReport(prisma, bodyRes.data, clientIp);
 
   if (!result.ok) {

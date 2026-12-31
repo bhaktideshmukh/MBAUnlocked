@@ -158,9 +158,11 @@ export default function PrivacyPage() {
           not set third-party advertising cookies.
         </p>
         <p>
-          No automated expiry or purge schedule is currently configured for stored transcripts,
-          reports, accounts, AI cache rows, or IP rate-limit rows. Records remain in the database
-          until deleted through your Account page or manually removed following a request.
+          Rate-limit records are typically deleted within <strong>48 hours</strong>, and AI cache
+          table rows are typically deleted within <strong>14 days</strong>, via periodic
+          best-effort cleanup (exact timing depends on site traffic). Transcripts, accounts, and
+          moderation reports have no automated purge schedule and remain stored until deleted
+          through your Account page or manually removed following a request.
         </p>
       </section>
 

@@ -18,22 +18,24 @@ export function isValidIp(candidate: string | null | undefined): candidate is st
  * Extracts client IP safely behind Vercel / trusted single reverse proxy.
  *
  * Precedence:
- * 1. `x-vercel-forwarded-for`: set by Vercel's edge (takes first valid IP).
- * 2. `x-real-ip`: single IP set by reverse proxy / Vercel.
- * 3. `x-forwarded-for`:
- *    - On Vercel (`VERCEL === '1'`), the edge sets/overwrites the client IP at index 0.
- *    - Otherwise, take the RIGHTMOST valid IP (closest hop added by the trusted proxy)
- *      so an attacker cannot spoof arbitrary leftmost `X-Forwarded-For` values.
- * 4. Fallback: `'unknown'`.
+ * 1. On Vercel (`VERCEL === '1'`): `x-vercel-forwarded-for` (first valid IP), then `x-real-ip`,
+ *    then leftmost valid IP in `x-forwarded-for`.
+ * 2. When `VERCEL` is unset (non-Vercel / local / generic single proxy):
+ *    ignores client-spoofable `x-vercel-forwarded-for`; checks `x-real-ip`, then takes the
+ *    RIGHTMOST valid IP in `x-forwarded-for` (closest proxy hop). Falls back to `'unknown'`.
  */
 export function extractClientIp(
   headers: Pick<Headers, 'get'>,
   env: Record<string, string | undefined> = process.env
 ): string {
-  const vercelForwarded = headers.get('x-vercel-forwarded-for');
-  if (vercelForwarded) {
-    const first = vercelForwarded.split(',')[0]?.trim();
-    if (isValidIp(first)) return first;
+  const isVercel = env.VERCEL === '1';
+
+  if (isVercel) {
+    const vercelForwarded = headers.get('x-vercel-forwarded-for');
+    if (vercelForwarded) {
+      const first = vercelForwarded.split(',')[0]?.trim();
+      if (isValidIp(first)) return first;
+    }
   }
 
   const realIp = headers.get('x-real-ip');
@@ -48,7 +50,7 @@ export function extractClientIp(
       .map((p) => p.trim())
       .filter(Boolean);
     if (parts.length > 0) {
-      const candidate = env.VERCEL === '1' ? parts[0] : parts[parts.length - 1];
+      const candidate = isVercel ? parts[0] : parts[parts.length - 1];
       if (isValidIp(candidate)) return candidate;
     }
   }
@@ -56,6 +58,25 @@ export function extractClientIp(
   return 'unknown';
 }
 
-export function hashRateLimitKey(raw: string): string {
-  return crypto.createHash('sha256').update(raw.trim().toLowerCase()).digest('hex').slice(0, 32);
+/**
+ * Hashes an email (or other PII identifier) for rate-limit keys using HMAC-SHA-256
+ * keyed by JWT_SECRET so keys cannot be reversed via offline dictionary/rainbow attacks.
+ */
+export function hashRateLimitKey(
+  raw: string,
+  secret: string | undefined = process.env.JWT_SECRET
+): string {
+  const normalized = raw.trim().toLowerCase();
+  if (!secret || secret.length < 32) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET must be set to compute HMAC rate-limit keys.');
+    }
+    // Non-production unit test fallback when JWT_SECRET isn't injected
+    return crypto
+      .createHmac('sha256', 'test-only-hmac-key-not-for-production-use')
+      .update(normalized)
+      .digest('hex')
+      .slice(0, 32);
+  }
+  return crypto.createHmac('sha256', secret).update(normalized).digest('hex').slice(0, 32);
 }

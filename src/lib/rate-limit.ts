@@ -26,6 +26,10 @@ export interface AtomicRateLimitDb {
     strings: TemplateStringsArray,
     ...values: unknown[]
   ) => Promise<T>;
+  $executeRaw?: (
+    strings: TemplateStringsArray,
+    ...values: unknown[]
+  ) => Promise<number>;
 }
 
 export interface RateLimitResult {
@@ -96,6 +100,26 @@ export async function consumeAtomicQuota(
     allowed: true,
     count: Number(rows[0].generations),
   };
+}
+
+/**
+ * Releases one previously reserved quota slot (e.g. when Gemini fails and a generic
+ * fallback response is served instead of a generated response).
+ */
+export async function releaseAtomicQuota(
+  db: AtomicRateLimitDb,
+  key: string
+): Promise<void> {
+  if (!db.$executeRaw) return;
+  try {
+    await db.$executeRaw`
+      UPDATE "IpRateLimit"
+      SET "generations" = GREATEST("generations" - 1, 0)
+      WHERE "ip" = ${key}
+    `;
+  } catch {
+    // Best-effort refund; never break the user response.
+  }
 }
 
 export function rateLimitKeys(

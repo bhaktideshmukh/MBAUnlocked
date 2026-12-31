@@ -36,12 +36,39 @@ describe('consent button & dropdown rendering', async () => {
       `Expected 2 "Prefer not to say" options (1 Category + 1 Gender), got ${preferMatches.length}`
     );
 
-    // Target college dropdown derived from canonical COLLEGES (40 entries, no Trichy/Ranchi)
-    for (const c of COLLEGES) {
-      assert.ok(html.includes(`value="${c.id}"`), `Missing college option ${c.id} in AI Mock dropdown`);
-    }
+    // Target college dropdown option IDs must EXACTLY match canonical COLLEGES (no extras, no missing, no duplicates)
+    const collegeSelectMatch = html.match(/<select[^>]*id="ai-collegeId"[^>]*>([\s\S]*?)<\/select>/);
+    assert.ok(collegeSelectMatch, 'Expected <select id="ai-collegeId"> in AiMockWorkspace');
+    const collegeOptionValues = Array.from(
+      collegeSelectMatch[1].matchAll(/<option[^>]*value="([^"]*)"/g),
+      (m) => m[1]
+    ).filter(Boolean);
+    assert.deepEqual(
+      collegeOptionValues,
+      COLLEGES.map((c) => c.id),
+      'AI target-college dropdown IDs must match COLLEGES exactly'
+    );
     assert.ok(!html.includes('IIM Trichy'));
     assert.ok(!html.includes('IIM Ranchi'));
+
+    // Assert NO duplicate option values or labels inside ANY <select> in AiMockWorkspace
+    for (const selectMatch of html.matchAll(/<select[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)) {
+      const selectId = selectMatch[1];
+      const options = Array.from(
+        selectMatch[2].matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g),
+        (m) => ({ value: m[1], label: m[2].trim() })
+      );
+      assert.equal(
+        new Set(options.map((o) => o.value)).size,
+        options.length,
+        `Duplicate option values in #${selectId}`
+      );
+      assert.equal(
+        new Set(options.map((o) => o.label)).size,
+        options.length,
+        `Duplicate option labels in #${selectId}`
+      );
+    }
 
     for (const leaked of [
       'AiPredictionCache',

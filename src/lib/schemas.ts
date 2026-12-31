@@ -19,7 +19,7 @@ export const INPUT_LIMITS = {
   nameMax: 100,
   emailMax: REPORT_EMAIL_MAX_LENGTH,
   passwordMin: 8,
-  passwordMax: 128,
+  passwordMax: 72, // bcrypt silently truncates beyond 72 UTF-8 bytes
   shortFieldMax: 120,
   workExMax: 40,
   percentileMax: 20,
@@ -50,6 +50,9 @@ export const registerSchema = z
       .string()
       .min(INPUT_LIMITS.passwordMin, `Password must be at least ${INPUT_LIMITS.passwordMin} characters long.`)
       .max(INPUT_LIMITS.passwordMax, `Password must be ${INPUT_LIMITS.passwordMax} characters or fewer.`)
+      .refine((v) => new TextEncoder().encode(v).length <= INPUT_LIMITS.passwordMax, {
+        message: 'Password must be 72 bytes or fewer.',
+      })
       .refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), {
         message: 'Password must include at least one letter and one number.',
       }),

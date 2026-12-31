@@ -61,9 +61,12 @@ export default function TermsPage() {
         <h2>3. AI Mock Questions</h2>
         <p>
           To generate questions, your profile inputs, SOP text, and CV text are sent to Google
-          Gemini only after you tick the consent checkbox. Usage is limited to 3 AI-generated
-          sets per IP address per day; once reached, generic sample questions are shown instead.
-          Do not upload sensitive third-party or confidential company documents.
+          Gemini only after you tick the consent checkbox. Usage is limited to{' '}
+          <strong>3 AI-generated sets per IP address per 24 hours when signed out</strong>, or{' '}
+          <strong>5 per account per 24 hours when signed in</strong>. Cached repeats and generic
+          sample fallback responses do not consume your quota. When your limit is reached (or the
+          AI service is unavailable), generic sample questions are shown instead. Do not upload
+          sensitive third-party or confidential company documents.
         </p>
       </section>
 

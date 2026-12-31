@@ -33,6 +33,19 @@ describe('Zod input schemas', () => {
       registerSchema.safeParse({ name: 'Alice', email: 'a@b.com', password: '1234567890' }).success,
       false
     );
+    // bcrypt 72-byte cap (ASCII and multi-byte UTF-8)
+    assert.equal(
+      registerSchema.safeParse({ name: 'Alice', email: 'a@b.com', password: 'A1' + 'x'.repeat(71) }).success,
+      false
+    );
+    assert.equal(
+      registerSchema.safeParse({ name: 'Alice', email: 'a@b.com', password: 'A1' + 'é'.repeat(36) }).success,
+      false
+    );
+    assert.equal(
+      registerSchema.safeParse({ name: 'Alice', email: 'a@b.com', password: 'A1' + 'x'.repeat(70) }).success,
+      true
+    );
     // Reject unexpected extra keys (.strict())
     assert.equal(
       loginSchema.safeParse({ email: 'a@b.com', password: 'Password1', admin: true }).success,
