@@ -15,8 +15,8 @@
 Securing an interview call from premier Indian business schools (IIM Ahmedabad, Bangalore, Calcutta, Lucknow, Kozhikode, FMS, XLRI, SPJIMR, ISB, IITs, etc.) is only half the battle. The final hurdle—the **Personal Interview (PI) & Written Ability Test (WAT)**—requires authentic insight into real interview questions, panel dynamics, and candidate experiences.
 
 **MBAUnlocked** bridges the gap between aspirants and past successful candidates by providing:
-1. **Real Transcripts Archive**: A searchable repository of verified interview experiences filterable by college, academic category, gender, work experience, and final verdict.
-2. **AI Interview Predictor**: A tailored AI engine powered by Google Gemini that analyzes candidate profiles (percentile, work ex, graduation stream, SOP essays) to predict probable interview questions.
+1. **Real Transcripts Archive**: A searchable repository of real interview transcripts from aspirants (community-submitted and scraped; not independently verified), filterable by college, academic category, gender, work experience, and final verdict.
+2. **AI Mock Questions**: A tailored AI tool powered by Google Gemini that uses your profile (and, when available, past transcript Q&A for the selected college) to generate practice interview questions.
 3. **Crowdsourced & Scraped Insights**: Automated scrapers collecting transcripts from community platforms (Reddit) alongside direct user submissions.
 
 ---
@@ -29,10 +29,10 @@ Securing an interview call from premier Indian business schools (IIM Ahmedabad, 
   - **Academic Background**: Engineering, Commerce, Arts, Science, Medical
   - **Metrics**: CAT Percentile, Panel Size, Work Experience
   - **Verdict**: Converted, Waitlisted, Rejected
-- 🤖 **AI-Powered Question Generation**: Custom questions generated per profile based on real past patterns with candidate **Resume / CV file upload & deep-dive analysis**, SOP challenge questions, and built-in daily rate-limiting.
-- ✍️ **Community Contributions**: Submit your own interview experience with optional anonymity.
+- 🤖 **AI Mock Questions**: Practice questions generated per profile via Google Gemini with optional Resume/CV summary and SOP inputs, explicit consent gating, PII pattern warnings, and a daily IP-based rate limit (3/day).
+- ✍️ **Community Contributions**: Submit your own interview experience with optional anonymity and consent confirmation.
 - 🕷️ **Automated Scraping Pipeline**: Built-in Reddit scraper (`snoowrap` + custom parsers) to keep interview experiences up to date.
-- 🔐 **Privacy First**: Ephemeral profile processing for AI calls and secure password hashing (`bcryptjs` + JWT).
+- 🔐 **Privacy & Security**: Transparent disclosures (`/privacy`, `/terms`, `/moderation`), account-area data deletion (`/account`), and secure password hashing (`bcryptjs` + JWT).
 
 ---
 
@@ -65,10 +65,11 @@ Securing an interview call from premier Indian business schools (IIM Ahmedabad, 
 
 ---
 
-### 🤖 AI Interview Predictor
-| Profile & SOP Input Form | Generated AI Questions Output |
+### 🤖 AI Mock Questions
+
+| Form | Generated Questions |
 | :---: | :---: |
-| ![AI Predictor Form](public/screenshots/ai-predictor-form.png) | ![AI Predicted Questions](public/screenshots/ai-predicted-questions.png) |
+| ![AI Mock Questions Form](public/screenshots/ai-predictor-form.png) | ![AI Mock Questions Output](public/screenshots/ai-predicted-questions.png) |
 
 ---
 
@@ -116,11 +117,11 @@ MBAUnlocked/
 │   ├── app/
 │   │   ├── page.tsx        # Landing Page
 │   │   ├── colleges/       # College list & individual dashboards
-│   │   ├── ai-mock/        # AI Interview Predictor tool
+│   │   ├── ai-mock/        # AI Mock Questions tool
 │   │   ├── add-experience/ # User transcript submission page
 │   │   ├── login/          # User login page
 │   │   ├── register/       # User registration page
-│   │   └── api/            # Next.js API Routes (AI predict, auth, transcripts)
+│   │   └── api/            # Next.js API Routes (AI mock questions, auth, account, report)
 │   ├── components/         # Reusable UI Components (Navbar, Footer, Hero, Cards)
 │   └── lib/                # Shared utilities, Prisma client, mock data, auth helpers
 ├── .env                    # Environment variables configuration
@@ -162,7 +163,7 @@ Create a `.env` file in the root directory:
 DATABASE_URL="postgresql://user:password@localhost:5432/mbaunlocked?pgbouncer=true"
 DIRECT_URL="postgresql://user:password@localhost:5432/mbaunlocked"
 
-# Google Gemini API Key (For AI Mock Predictor)
+# Google Gemini API Key (For AI Mock Questions)
 GEMINI_API_KEY="your_gemini_api_key_here"
 
 # JWT Secret for Authentication

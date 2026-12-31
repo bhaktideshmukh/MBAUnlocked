@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'AI Interview Question Predictor | MBAUnlocked',
+  title: 'AI Mock Questions | MBAUnlocked',
   description:
-    'Enter your MBA profile and target B-school to generate probable WAT-PI interview questions inspired by real past transcripts.',
+    'Enter your MBA profile and target college or admission route to generate practice WAT-PI mock interview questions using Google Gemini.',
   openGraph: {
-    title: 'AI Interview Question Predictor | MBAUnlocked',
+    title: 'AI Mock Questions | MBAUnlocked',
     description:
-      'Enter your MBA profile and target B-school to generate probable WAT-PI interview questions inspired by real past transcripts.',
+      'Enter your MBA profile and target college or admission route to generate practice WAT-PI mock interview questions using Google Gemini.',
     type: 'website',
   },
 };

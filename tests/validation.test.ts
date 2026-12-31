@@ -112,7 +112,7 @@ describe('validateWorkExperience', () => {
 });
 
 describe('validateExperienceSubmission', () => {
-  it('cannot pass when date or panelSize are omitted', () => {
+  it('cannot pass when date, panelSize, or consent are omitted', () => {
     const res = validateExperienceSubmission(
       {
         collegeId: 'iima',
@@ -125,6 +125,7 @@ describe('validateExperienceSubmission', () => {
     assert.equal(res.valid, false);
     assert.ok(res.fieldErrors.date);
     assert.ok(res.fieldErrors.panelSize);
+    assert.ok(res.fieldErrors.consent);
   });
 
   it('rejects invalid college, percentile, and short transcript', () => {
@@ -135,6 +136,7 @@ describe('validateExperienceSubmission', () => {
         panelSize: '3',
         catPercentile: '105',
         fullText: 'Too short',
+        consent: true,
       },
       FIXED_NOW
     );
@@ -144,7 +146,7 @@ describe('validateExperienceSubmission', () => {
     assert.ok(res.fieldErrors.fullText);
   });
 
-  it('accepts valid complete submission with "not-sure" panel size', () => {
+  it('accepts valid complete submission with "not-sure" panel size and explicit consent', () => {
     const res = validateExperienceSubmission(
       {
         collegeId: 'dms',
@@ -154,6 +156,7 @@ describe('validateExperienceSubmission', () => {
         workExperience: '18',
         verdict: 'Converted',
         fullText: 'Panel asked about my undergrad projects, economics, and why MBA now.',
+        consent: true,
       },
       FIXED_NOW
     );

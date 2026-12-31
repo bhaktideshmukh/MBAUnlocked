@@ -1,6 +1,7 @@
 'use server';
 
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { validateExperienceSubmission } from '@/lib/validation';
 
 export interface AddExperienceResult {
@@ -25,6 +26,10 @@ export async function addExperienceAction(
   }
 
   try {
+    // Only link userId when authenticated AND submission is not marked anonymous.
+    // userId is never exposed publicly; anonymous submissions stay unlinked.
+    const activeUser = validation.data.anonymous ? null : await getAuthenticatedUser();
+
     const newTranscript = await prisma.transcript.create({
       data: {
         collegeId: validation.data.collegeId,
@@ -41,6 +46,7 @@ export async function addExperienceAction(
         anonymous: validation.data.anonymous,
         contactInfo: validation.data.contactInfo,
         fullText: validation.data.fullText,
+        userId: activeUser ? activeUser.id : null,
       },
     });
 

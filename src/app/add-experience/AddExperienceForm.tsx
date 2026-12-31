@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { COLLEGES, CATEGORIES, GENDERS } from '@/lib/data';
 import { formatCategoryOptionLabel } from '@/lib/format';
+import { detectContactPatterns } from '@/lib/privacy';
 import {
   getTodayInIst,
   MIN_INTERVIEW_YEAR,
@@ -11,7 +12,7 @@ import {
   validateExperienceSubmission,
 } from '@/lib/validation';
 import styles from './addexperience.module.css';
-import { Share2, Loader2, AlertCircle } from 'lucide-react';
+import { Share2, Loader2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import Link from 'next/link';
 import { addExperienceAction } from './actions';
 
@@ -41,7 +42,13 @@ export default function AddExperienceForm({ initialCollegeId = '' }: { initialCo
     date: '',
     workExperience: '',
     fullText: '',
+    consent: false,
   });
+
+  const contactWarning = useMemo(
+    () => detectContactPatterns(formData.fullText),
+    [formData.fullText]
+  );
 
   const [submitted, setSubmitted] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -154,7 +161,7 @@ export default function AddExperienceForm({ initialCollegeId = '' }: { initialCo
                 checked={formData.anonymous}
                 onChange={handleChange}
               />
-              Stay Anonymous
+              Share anonymously (hide name &amp; contact info)
             </label>
           </div>
 
@@ -468,6 +475,125 @@ Verdict: Awaited.`}
               </p>
             )}
           </div>
+
+          {contactWarning.hasEmail || contactWarning.hasPhone ? (
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.6rem',
+                padding: '0.85rem 1rem',
+                marginTop: '1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(234, 179, 8, 0.12)',
+                border: '1px solid rgba(234, 179, 8, 0.45)',
+                color: '#fde68a',
+                fontSize: '0.85rem',
+                lineHeight: 1.5,
+              }}
+            >
+              <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '0.1rem' }} aria-hidden="true" />
+              <div>
+                <strong>Possible personal contact info detected:</strong> Your transcript appears to
+                contain{' '}
+                {contactWarning.hasEmail && contactWarning.hasPhone
+                  ? 'an email address and a phone number'
+                  : contactWarning.hasEmail
+                  ? 'an email address'
+                  : 'a phone number'}
+                . Please remove personal identifiers before publishing.
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        {/* Public vs Private & Consent Section */}
+        <section className={styles.formSection}>
+          <div className={styles.sectionHeader}>
+            <h3>4. Privacy &amp; Consent</h3>
+          </div>
+
+          <div
+            style={{
+              background: 'rgba(139, 92, 246, 0.08)',
+              border: '1px solid rgba(139, 92, 246, 0.28)',
+              borderRadius: 'var(--radius-md)',
+              padding: '1rem 1.15rem',
+              marginBottom: '1.15rem',
+              fontSize: '0.87rem',
+              color: 'var(--text-muted)',
+              lineHeight: 1.6,
+              display: 'flex',
+              gap: '0.6rem',
+            }}
+          >
+            <Info size={18} style={{ flexShrink: 0, color: 'var(--accent-primary)', marginTop: '0.15rem' }} aria-hidden="true" />
+            <div>
+              <p style={{ margin: '0 0 0.45rem', color: 'var(--foreground)' }}>
+                <strong>What is public vs private:</strong>
+              </p>
+              <ul style={{ paddingLeft: '1.2rem', margin: '0 0 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <li>
+                  <strong>Public:</strong> college, interview date, verdict, category, grad field, gender, CAT percentile, work experience, company, and transcript text (plus contact info only if you leave &ldquo;Share anonymously&rdquo; unchecked).
+                </li>
+                <li>
+                  <strong>Private:</strong> your account ID (linked only when signed in and <em>not</em> sharing anonymously; never shown publicly).
+                </li>
+              </ul>
+              <p style={{ margin: '0 0 0.4rem' }}>
+                <strong>Redaction reminder:</strong> Please remove phone numbers, email addresses, roll numbers, full names of interviewers/candidates, and confidential employer details.
+              </p>
+              <p style={{ margin: 0 }}>
+                See our{' '}
+                <Link href="/privacy" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  Privacy Notice
+                </Link>
+                ,{' '}
+                <Link href="/terms" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  Terms of Use
+                </Link>
+                , and{' '}
+                <Link href="/moderation" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  Moderation Policy
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+
+          <label
+            htmlFor="exp-consent"
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.65rem',
+              fontSize: '0.9rem',
+              color: 'var(--foreground)',
+              cursor: 'pointer',
+              lineHeight: 1.5,
+            }}
+          >
+            <input
+              id="exp-consent"
+              type="checkbox"
+              name="consent"
+              checked={formData.consent}
+              onChange={handleChange}
+              aria-invalid={Boolean(fieldErrors.consent)}
+              aria-describedby={fieldErrors.consent ? 'err-consent' : undefined}
+              style={{ marginTop: '0.2rem' }}
+            />
+            <span>
+              I confirm this is my own interview experience (or I have permission to share it), personal identifiers have been removed, and I consent to publishing it publicly on MBAUnlocked.{' '}
+              <span style={{ color: 'var(--accent-secondary)' }}>*</span>
+            </span>
+          </label>
+          {fieldErrors.consent && (
+            <p id="err-consent" className={styles.fieldError} role="alert" style={{ marginTop: '0.45rem' }}>
+              {fieldErrors.consent}
+            </p>
+          )}
         </section>
 
         <div className={styles.submitSection}>

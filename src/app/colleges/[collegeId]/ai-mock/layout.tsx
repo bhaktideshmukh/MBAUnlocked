@@ -11,14 +11,14 @@ export async function generateMetadata({
   const college = COLLEGES.find((c) => c.id === collegeId);
   if (!college) {
     return {
-      title: 'AI Interview Predictor | MBAUnlocked',
-      description: 'Generate personalized MBA interview questions based on past transcripts.',
+      title: 'AI Mock Questions | MBAUnlocked',
+      description: 'Generate personalized MBA mock interview questions using Google Gemini.',
     };
   }
 
   const count = await prisma.transcript.count({ where: { collegeId: college.id } });
-  const title = `AI Interview Predictor for ${college.name} (${count} Transcripts) | MBAUnlocked`;
-  const description = `Generate tailored mock interview questions for ${college.name} (${college.city}) informed by real candidate transcripts.`;
+  const title = `AI Mock Questions for ${college.name} (${count} Transcripts) | MBAUnlocked`;
+  const description = `Generate tailored mock interview questions for ${college.name} (${college.city}) using Google Gemini.`;
 
   return {
     title,

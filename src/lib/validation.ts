@@ -282,6 +282,11 @@ export function validateExperienceSubmission(
     fieldErrors.fullText = `Transcript must be at least ${MIN_TRANSCRIPT_LENGTH} characters long.`;
   }
 
+  if (raw.consent !== true) {
+    fieldErrors.consent =
+      'Please confirm this is your own experience (or you have permission) and personal identifiers are removed.';
+  }
+
   if (Object.keys(fieldErrors).length > 0) {
     return {
       valid: false,

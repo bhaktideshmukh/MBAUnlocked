@@ -49,7 +49,7 @@ export default function HeroSection() {
         </h1>
         
         <p className={styles.subtitle}>
-          Learn from the experiences of aspirants who've been in your shoes.
+          Learn from the experiences of aspirants who&apos;ve been in your shoes.
         </p>
         
         <div className={styles.ctaGroup}>
@@ -57,7 +57,7 @@ export default function HeroSection() {
             Explore Transcripts <ArrowRight size={20} />
           </Link>
           <Link href="/ai-mock" className={styles.btnPrimary} style={{ background: 'var(--surface-2)', border: '1px solid var(--border-color)', color: 'var(--foreground)', boxShadow: 'none' }}>
-            AI Predictor <Sparkles size={20} />
+            AI Mock Questions <Sparkles size={20} />
           </Link>
           <Link href="/add-experience" className={styles.btnSecondary}>
             <PlusCircle size={20} /> Share Experience

@@ -257,6 +257,20 @@ export default function ReportModal({
               )}
             </div>
 
+            <p className={styles.hint}>
+              Reports are <strong>not strictly anonymous</strong>: your IP address is stored to enforce
+              a daily rate limit of 10 reports per IP, and your email (if provided) is stored privately.
+              See our{' '}
+              <a href="/moderation" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                Moderation
+              </a>{' '}
+              and{' '}
+              <a href="/privacy" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                Privacy Notice
+              </a>
+              .
+            </p>
+
             <div className={styles.actions}>
               <button
                 type="button"

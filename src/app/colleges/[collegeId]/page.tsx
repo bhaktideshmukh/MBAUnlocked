@@ -25,7 +25,7 @@ export async function generateMetadata({
   const count = await prisma.transcript.count({ where: { collegeId: college.id } });
   const label = count === 1 ? '1 Transcript' : `${count} Transcripts`;
   const title = `${college.name} MBA Interview Prep (${label}) | MBAUnlocked`;
-  const description = `Access ${count} real ${college.name} (${college.city}) interview transcripts, predict likely questions, or share your own WAT-PI experience.`;
+  const description = `Access ${count} real ${college.name} (${college.city}) interview transcripts, practice with AI Mock Questions, or share your own WAT-PI experience.`;
 
   return {
     title,
@@ -92,8 +92,8 @@ export default async function CollegeDashboardPage({
             <Sparkles size={32} />
           </div>
           <div className={styles.cardContent}>
-            <h2>AI Predict Questions</h2>
-            <p>Generate highly probable interview questions for your profile using AI.</p>
+            <h2>AI Mock Questions</h2>
+            <p>Generate practice mock interview questions tailored to your profile using Google Gemini.</p>
           </div>
           <ChevronRight className={styles.cardArrow} />
         </Link>
