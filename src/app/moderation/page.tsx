@@ -53,8 +53,8 @@ export default function ModerationPage() {
           <li>Other inaccuracies or concerns</li>
         </ul>
         <p>
-          Submitted reports are saved with status <code>PENDING</code> and reviewed by the
-          maintainer so content can be corrected or taken down when appropriate.
+          Submitted reports are queued for review by the maintainer so content can be corrected
+          or taken down when appropriate.
         </p>
       </section>
 
@@ -69,8 +69,8 @@ export default function ModerationPage() {
           <li>Your selected reason category and message text</li>
           <li>Your optional email address (never displayed publicly)</li>
           <li>
-            Your IP address in our rate-limit table (<code>report:&lt;ip&gt;</code>) to enforce
-            a daily limit of 10 reports per IP address
+            Your IP address in our rate-limit records to enforce a daily limit of 10 reports per
+            IP address
           </li>
         </ul>
         <p>

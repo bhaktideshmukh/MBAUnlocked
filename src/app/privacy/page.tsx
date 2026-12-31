@@ -43,8 +43,8 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li>
-            <strong>Accounts:</strong> name, email address, and a hashed password (stored using
-            <code>bcryptjs</code>; never plaintext) to let you sign in and manage linked submissions.
+            <strong>Accounts:</strong> name, email address, and a securely hashed password
+            (never stored as plaintext) to let you sign in and manage linked submissions.
           </li>
           <li>
             <strong>Submitted transcripts:</strong> college/admission route, interview date,
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
                 <td>Hidden and not saved when you choose &ldquo;Share anonymously&rdquo;.</td>
               </tr>
               <tr>
-                <td>Account link (<code>userId</code>) on a transcript</td>
+                <td>Account link on a transcript</td>
                 <td><strong>Private</strong></td>
                 <td>Never displayed publicly; only attached when signed in and not anonymous.</td>
               </tr>
@@ -95,27 +95,27 @@ export default function PrivacyPage() {
                 <td>Used only for authentication and your own Account page.</td>
               </tr>
               <tr>
-                <td>Report details &amp; optional <code>reporterEmail</code></td>
+                <td>Report details &amp; optional email address</td>
                 <td><strong>Private</strong></td>
                 <td>Never shown publicly. Used only to review reports and follow up if needed.</td>
               </tr>
               <tr>
-                <td>IP address in <code>IpRateLimit</code></td>
+                <td>IP address in rate-limit records</td>
                 <td><strong>Private</strong></td>
                 <td>Stored to enforce daily limits on AI Mock Questions, reports, and account deletion.</td>
               </tr>
               <tr>
-                <td><code>AiPredictionCache</code></td>
+                <td>AI question cache table</td>
                 <td><strong>Private</strong></td>
-                <td>Stores a SHA-256 hash of your AI form inputs, target college ID, and the generated questions JSON. Raw SOP/CV text is not stored in this table.</td>
+                <td>Stores a one-way cryptographic hash of your AI form inputs, target college, and the generated questions. Raw SOP/CV text is not stored in this cache table.</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div className={styles.callout}>
           <strong>Reports are not strictly anonymous:</strong> your IP address is stored in our
-          rate-limit table (<code>report:&lt;ip&gt;</code>) to prevent abuse, and your email is
-          stored if you optionally provide one.
+          rate-limit records to prevent abuse, and your email is stored if you optionally provide
+          one.
         </div>
       </section>
 
@@ -124,8 +124,8 @@ export default function PrivacyPage() {
         <p>
           When you submit the AI Mock Questions form with consent, the profile fields, SOP text,
           and resume/CV text you enter (along with up to 5 past transcripts&rsquo; Q&amp;A for the
-          selected college, when available) are sent to <strong>Google Gemini</strong>{' '}
-          (<code>gemini-3.5-flash</code>) to generate mock interview questions.
+          selected college, when available) are sent to <strong>Google Gemini</strong> to generate
+          mock interview questions.
         </p>
         <p>
           Do not paste confidential employer documents, government IDs, phone numbers, or other
@@ -154,8 +154,8 @@ export default function PrivacyPage() {
       <section className={styles.section}>
         <h2>4. Cookies &amp; retention</h2>
         <p>
-          When you sign in, we set a single <code>httpOnly</code> session cookie (<code>session</code>)
-          signed as a JWT to keep you logged in. We do not set third-party advertising cookies.
+          When you sign in, we set a single secure sign-in cookie to keep you logged in. We do
+          not set third-party advertising cookies.
         </p>
         <p>
           No automated expiry or purge schedule is currently configured for stored transcripts,
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
             to view submissions linked to your account and permanently delete either (a) your
             account only (unlinking and anonymising linked transcripts) or (b) your account and
             your linked transcripts (plus their Q&amp;A). Deleting your account also clears your
-            email from matching <code>Report</code> rows and invalidates your active session token.
+            email from matching report records and invalidates your active sign-in session.
           </li>
           <li>
             <strong>Anonymous or unlinked transcripts:</strong> anonymous submissions are not
@@ -186,9 +186,9 @@ export default function PrivacyPage() {
             card or contact us below.
           </li>
           <li>
-            <strong>Data we cannot tie to an account:</strong> <code>AiPredictionCache</code>{' '}
-            stores only a one-way SHA-256 hash and generated questions, and <code>IpRateLimit</code>{' '}
-            stores only an IP key (which may be shared across networks).
+            <strong>Data we cannot tie to an account:</strong> the AI cache table stores only a
+            one-way hash and generated questions, and rate-limit records store only an IP address
+            (which may be shared across networks).
           </li>
         </ul>
       </section>

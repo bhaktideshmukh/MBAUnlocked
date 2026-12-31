@@ -305,7 +305,7 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
                 Category
               </label>
               <select id="ai-category" name="category" className="input-field" value={formData.category} onChange={handleChange}>
-                <option value="">Prefer not to say</option>
+                <option value="">Select Category (optional)</option>
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {formatAiDropdownLabel(c)}
@@ -332,7 +332,7 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
                 Gender
               </label>
               <select id="ai-gender" name="gender" className="input-field" value={formData.gender} onChange={handleChange}>
-                <option value="">Prefer not to say</option>
+                <option value="">Select Gender (optional)</option>
                 {GENDERS.map((g) => (
                   <option key={g} value={g}>
                     {formatAiDropdownLabel(g)}
@@ -591,10 +591,10 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
                 <strong>How this works &amp; what is sent to Google Gemini:</strong>
               </p>
               <p style={{ margin: '0 0 0.4rem' }}>
-                When you generate questions, the profile fields, SOP text, and CV text you enter above are sent to <strong>Google Gemini</strong> (<code>gemini-3.5-flash</code>). Where past transcript Q&amp;A rows exist for the selected college, up to 5 transcripts&rsquo; questions are also included as style context; otherwise generation is profile-only.
+                When you generate questions, the profile fields, SOP text, and CV text you enter above are sent to <strong>Google Gemini</strong>. Where past transcript Q&amp;A rows exist for the selected college, up to 5 transcripts&rsquo; questions are also included as style context; otherwise generation is profile-only.
               </p>
               <p style={{ margin: '0 0 0.4rem' }}>
-                Our database stores a SHA-256 hash of your inputs with the generated questions in <code>AiPredictionCache</code> and stores your IP address in <code>IpRateLimit</code> to enforce the daily limit of <strong>3 AI-generated sets per IP per day</strong> (generic sample questions are returned when reached).
+                Our database stores a one-way cryptographic hash of your inputs with the generated questions in a cache table and stores your IP address in rate-limit records to enforce the daily limit of <strong>3 AI-generated sets per IP per day</strong> (generic sample questions are returned when reached).
               </p>
               <p style={{ margin: 0 }}>
                 Read our{' '}
@@ -653,9 +653,20 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ width: '100%', justifyContent: 'center' }}
+            disabled={!consent || loading}
+            aria-disabled={!consent || loading}
+          >
             <Sparkles size={18} aria-hidden="true" /> Generate Mock Questions
           </button>
+          {!consent && (
+            <p style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.55rem', marginBottom: 0 }}>
+              Tick the consent checkbox above to enable question generation.
+            </p>
+          )}
         </form>
       )}
 

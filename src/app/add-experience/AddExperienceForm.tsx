@@ -597,7 +597,12 @@ Verdict: Awaited.`}
         </section>
 
         <div className={styles.submitSection}>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={!formData.consent || submitting}
+            aria-disabled={!formData.consent || submitting}
+          >
             {submitting ? (
               <>
                 <Loader2 size={18} className="spin" /> Submitting...
@@ -608,6 +613,11 @@ Verdict: Awaited.`}
               </>
             )}
           </button>
+          {!formData.consent && (
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.6rem' }}>
+              Tick the consent checkbox above to enable submission.
+            </p>
+          )}
         </div>
       </form>
     </div>

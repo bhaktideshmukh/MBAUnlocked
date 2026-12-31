@@ -144,7 +144,7 @@ export default function ReportModal({
             <CheckCircle2 size={36} color="#4ade80" />
             <h4>Report saved for review</h4>
             <p>
-              Thank you! Your report has been saved with status <strong>PENDING</strong> so our team can review it.
+              Thank you! Your report has been saved and queued for review by our team.
             </p>
             <p style={{ fontSize: '0.78rem' }}>Reference ID: <code>{submittedId}</code></p>
             <button type="button" className="btn btn-primary" onClick={resetAndClose} style={{ marginTop: '0.5rem' }}>
