@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2, Trash2, AlertTriangle, ExternalLink } from 'lucide-react';
 import styles from '@/components/LegalPage.module.css';
 import type { AccountDeletionMode } from '@/lib/account-service';
+import { extractApiErrorMessage } from '@/lib/api-error-client';
 
 export interface AccountTranscriptSummary {
   id: string;
@@ -66,7 +67,9 @@ export default function AccountClient({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'Could not delete your account right now. Please try again.');
+        setError(
+          extractApiErrorMessage(data, 'Could not delete your account right now. Please try again.')
+        );
         return;
       }
 

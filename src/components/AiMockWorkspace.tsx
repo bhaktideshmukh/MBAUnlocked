@@ -21,6 +21,7 @@ import {
   GOOGLE_GEMINI_TERMS_URL,
   GOOGLE_PRIVACY_POLICY_URL,
 } from '@/lib/privacy';
+import { extractApiErrorMessage } from '@/lib/api-error-client';
 
 interface AiMockWorkspaceProps {
   fixedCollegeId?: string;
@@ -147,7 +148,9 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate mock questions. Please try again.');
+        throw new Error(
+          extractApiErrorMessage(data, 'Failed to generate mock questions. Please try again.')
+        );
       }
 
       if (Array.isArray(data.questions)) {

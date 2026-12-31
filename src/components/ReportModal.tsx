@@ -7,6 +7,7 @@ import {
   REPORT_MESSAGE_MAX_LENGTH,
   validateReportInput,
 } from '@/lib/validation';
+import { extractApiErrorMessage } from '@/lib/api-error-client';
 import styles from './ReportModal.module.css';
 
 interface ReportModalProps {
@@ -86,11 +87,12 @@ export default function ReportModal({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) {
-        if (data.fieldErrors && typeof data.fieldErrors === 'object') {
-          setFieldErrors(data.fieldErrors);
+        const nestedFieldErrors = data?.error?.fieldErrors || data?.fieldErrors;
+        if (nestedFieldErrors && typeof nestedFieldErrors === 'object') {
+          setFieldErrors(nestedFieldErrors);
         }
         setFormError(
-          data.error || 'Could not save your report right now. Please try again.'
+          extractApiErrorMessage(data, 'Could not save your report right now. Please try again.')
         );
         return;
       }

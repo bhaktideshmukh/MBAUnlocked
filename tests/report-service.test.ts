@@ -9,7 +9,8 @@ function createMockDb(overrides?: {
   transcript?: { id: string; collegeId: string } | null;
 }) {
   const createdRecords: Array<Record<string, unknown>> = [];
-  const rateLimitUpdates: Array<Record<string, unknown>> = [];
+  const quotaCalls: Array<{ key: string; limit: number }> = [];
+  let count = overrides?.generations ?? 0;
 
   const db: ReportDbClient = {
     transcript: {
@@ -20,16 +21,22 @@ function createMockDb(overrides?: {
         return { id: where.id, collegeId: 'iima' };
       },
     },
-    ipRateLimit: {
-      upsert: async ({ create }) => ({
-        ip: create.ip,
-        generations: overrides?.generations ?? 0,
-        lastResetAt: overrides?.lastResetAt ?? new Date('2026-12-31T08:00:00.000Z'),
-      }),
-      update: async (args) => {
-        rateLimitUpdates.push(args);
-        return {};
-      },
+    $queryRaw: async <T,>(_strings: TemplateStringsArray, ...values: unknown[]) => {
+      const key = String(values[0]);
+      const now = values[1] as Date;
+      const windowStart = values[2] as Date;
+      const limit = Number(values[6]);
+      quotaCalls.push({ key, limit });
+      const lastReset = overrides?.lastResetAt ?? now;
+      if (lastReset < windowStart) {
+        count = 1;
+        return [{ generations: count, lastResetAt: now }] as unknown as T;
+      }
+      if (count < limit) {
+        count += 1;
+        return [{ generations: count, lastResetAt: lastReset }] as unknown as T;
+      }
+      return [] as unknown as T;
     },
     report: {
       create: async ({ data }) => {
@@ -42,7 +49,7 @@ function createMockDb(overrides?: {
     },
   };
 
-  return { db, createdRecords, rateLimitUpdates };
+  return { db, createdRecords, quotaCalls };
 }
 
 describe('submitReport', () => {
@@ -62,8 +69,8 @@ describe('submitReport', () => {
     assert.equal(createdRecords.length, 0);
   });
 
-  it('persists valid report as PENDING and increments namespaced IpRateLimit', async () => {
-    const { db, createdRecords, rateLimitUpdates } = createMockDb({ generations: 2, lastResetAt: now });
+  it('persists valid report as PENDING and consumes atomic quota slot', async () => {
+    const { db, createdRecords, quotaCalls } = createMockDb({ generations: 2, lastResetAt: now });
     const res = await submitReport(
       db,
       {
@@ -86,8 +93,8 @@ describe('submitReport', () => {
     assert.equal(createdRecords.length, 1);
     assert.equal(createdRecords[0].status, 'PENDING');
     assert.equal(createdRecords[0].reporterEmail, 'helper@example.com');
-    assert.equal(rateLimitUpdates.length, 1);
-    assert.deepEqual(rateLimitUpdates[0].where, { ip: 'report:10.0.0.5' });
+    assert.equal(quotaCalls.length, 1);
+    assert.equal(quotaCalls[0].key, 'report:10.0.0.5');
   });
 
   it('returns 429 when daily report rate limit is exceeded', async () => {
@@ -112,7 +119,7 @@ describe('submitReport', () => {
   });
 
   it('rejects report when referenced transcriptId does not exist', async () => {
-    const { db, createdRecords, rateLimitUpdates } = createMockDb({ transcript: null });
+    const { db, createdRecords, quotaCalls } = createMockDb({ transcript: null });
     const res = await submitReport(
       db,
       {
@@ -128,11 +135,11 @@ describe('submitReport', () => {
     assert.equal(res.ok, false);
     assert.equal(res.status, 404);
     assert.equal(createdRecords.length, 0);
-    assert.equal(rateLimitUpdates.length, 0);
+    assert.equal(quotaCalls.length, 0);
   });
 
   it('rejects report when transcriptId does not belong to collegeId', async () => {
-    const { db, createdRecords, rateLimitUpdates } = createMockDb({
+    const { db, createdRecords, quotaCalls } = createMockDb({
       transcript: { id: 't-iimb', collegeId: 'iimb' },
     });
     const res = await submitReport(
@@ -150,11 +157,11 @@ describe('submitReport', () => {
     assert.equal(res.ok, false);
     assert.equal(res.status, 400);
     assert.equal(createdRecords.length, 0);
-    assert.equal(rateLimitUpdates.length, 0);
+    assert.equal(quotaCalls.length, 0);
   });
 
   it('never reports success when DB insert fails', async () => {
-    const { db, rateLimitUpdates } = createMockDb({
+    const { db } = createMockDb({
       failCreate: true,
       transcript: { id: 't-dms', collegeId: 'dms' },
     });
@@ -172,6 +179,5 @@ describe('submitReport', () => {
 
     assert.equal(res.ok, false);
     assert.equal(res.status, 500);
-    assert.equal(rateLimitUpdates.length, 0);
   });
 });

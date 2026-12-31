@@ -1,9 +1,10 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { prisma } from './prisma';
+import { getJwtSecretKey } from './env';
 
-const secretKey = process.env.JWT_SECRET || 'fallback_secret_key_change_in_production';
-const key = new TextEncoder().encode(secretKey);
+export const SESSION_COOKIE_NAME = 'session';
+export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 export interface SessionPayload {
   id: string;
@@ -11,17 +12,30 @@ export interface SessionPayload {
   name: string;
 }
 
+export function getSessionCookieOptions(isProd = process.env.NODE_ENV === 'production') {
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: SESSION_TTL_SECONDS,
+  };
+}
+
 export async function encrypt(payload: SessionPayload) {
+  const key = getJwtSecretKey();
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
     .sign(key);
 }
 
 export async function decrypt(input: string): Promise<SessionPayload> {
+  const key = getJwtSecretKey();
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
+    requiredClaims: ['exp', 'iat'],
   });
   return {
     id: String(payload.id || ''),
@@ -31,7 +45,7 @@ export async function decrypt(input: string): Promise<SessionPayload> {
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
-  const session = (await cookies()).get('session')?.value;
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!session) return null;
   try {
     const parsed = await decrypt(session);

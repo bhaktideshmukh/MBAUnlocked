@@ -1,8 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedUser } from '@/lib/auth';
+import { extractClientIp } from '@/lib/client-ip';
+import { consumeAtomicQuota, rateLimitKeys, RATE_LIMITS } from '@/lib/rate-limit';
+import { submissionSchema, zodIssuesToFieldErrors } from '@/lib/schemas';
 import { validateExperienceSubmission } from '@/lib/validation';
+import { createRequestId, logEvent } from '@/lib/errors';
 
 export interface AddExperienceResult {
   success?: boolean;
@@ -16,8 +21,18 @@ export async function addExperienceAction(
   _unused?: unknown
 ): Promise<AddExperienceResult> {
   void _unused;
+  const startedAt = Date.now();
+  const requestId = createRequestId();
 
-  const validation = validateExperienceSubmission(formDataRaw || {});
+  const schemaCheck = submissionSchema.safeParse(formDataRaw || {});
+  if (!schemaCheck.success) {
+    return {
+      error: schemaCheck.error.issues[0]?.message || 'Please fix the highlighted fields before submitting.',
+      fieldErrors: zodIssuesToFieldErrors(schemaCheck.error),
+    };
+  }
+
+  const validation = validateExperienceSubmission(schemaCheck.data);
   if (!validation.valid || !validation.data) {
     return {
       error: validation.formError || 'Please fix the highlighted fields before submitting.',
@@ -26,9 +41,48 @@ export async function addExperienceAction(
   }
 
   try {
-    // Only link userId when authenticated AND submission is not marked anonymous.
-    // userId is never exposed publicly; anonymous submissions stay unlinked.
-    const activeUser = validation.data.anonymous ? null : await getAuthenticatedUser();
+    let clientIp = 'unknown';
+    try {
+      const hdrs = await headers();
+      clientIp = extractClientIp(hdrs);
+    } catch {
+      clientIp = 'unknown';
+    }
+
+    const activeUser = await getAuthenticatedUser();
+
+    const ipQuota = await consumeAtomicQuota(
+      prisma,
+      rateLimitKeys('submit:ip', clientIp),
+      RATE_LIMITS.submitPerIp.limit,
+      RATE_LIMITS.submitPerIp.windowMs
+    );
+    if (!ipQuota.allowed) {
+      logEvent({
+        level: 'warn',
+        requestId,
+        route: 'action:addExperience',
+        method: 'POST',
+        status: 429,
+        latencyMs: Date.now() - startedAt,
+        code: 'RATE_LIMITED',
+      });
+      return { error: 'Daily submission limit reached. Please try again tomorrow.' };
+    }
+
+    if (activeUser) {
+      const userQuota = await consumeAtomicQuota(
+        prisma,
+        rateLimitKeys('submit:user', activeUser.id),
+        RATE_LIMITS.submitPerUser.limit,
+        RATE_LIMITS.submitPerUser.windowMs
+      );
+      if (!userQuota.allowed) {
+        return { error: 'Daily submission limit reached for your account. Please try again tomorrow.' };
+      }
+    }
+
+    const linkUser = !validation.data.anonymous && activeUser ? activeUser.id : null;
 
     const newTranscript = await prisma.transcript.create({
       data: {
@@ -46,13 +100,30 @@ export async function addExperienceAction(
         anonymous: validation.data.anonymous,
         contactInfo: validation.data.contactInfo,
         fullText: validation.data.fullText,
-        userId: activeUser ? activeUser.id : null,
+        userId: linkUser,
       },
     });
 
+    logEvent({
+      level: 'info',
+      requestId,
+      route: 'action:addExperience',
+      method: 'POST',
+      status: 201,
+      latencyMs: Date.now() - startedAt,
+    });
+
     return { success: true, id: newTranscript.id };
-  } catch (error: unknown) {
-    console.error('Error adding experience:', error);
+  } catch {
+    logEvent({
+      level: 'error',
+      requestId,
+      route: 'action:addExperience',
+      method: 'POST',
+      status: 500,
+      latencyMs: Date.now() - startedAt,
+      code: 'INTERNAL_ERROR',
+    });
     return {
       error: 'Could not save your experience right now. Please try again.',
     };

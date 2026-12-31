@@ -1,0 +1,159 @@
+import { geminiQuestionsSchema } from './schemas';
+
+export const GEMINI_TIMEOUT_MS = 10_000;
+export const GEMINI_RETRY_BACKOFF_MS = 400;
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+
+export function buildFallbackQuestions(targetCollege: string, gradField?: string): string[] {
+  return [
+    'Tell me about yourself and walk me through your profile.',
+    `Why do you want to join ${targetCollege}?`,
+    `How does your background in ${gradField || 'your field'} help you in an MBA?`,
+    'Can you explain a time you faced a difficult challenge at work or in college?',
+    'What are your strengths and weaknesses?',
+    'Where do you see yourself in 5 years?',
+    'Why MBA and why now?',
+    'Tell me about a time you had to work with a difficult team member.',
+    'What is your opinion on the recent economic policies in India?',
+    'How do you plan to contribute to our alumni network?',
+  ];
+}
+
+export type GeminiGenerationResult =
+  | {
+      ok: true;
+      questions: string[];
+      attempts: number;
+    }
+  | {
+      ok: false;
+      reason: 'missing_api_key' | 'timeout' | 'provider_error' | 'invalid_output';
+      questions: string[];
+      attempts: number;
+    };
+
+function isTransientStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+function parseGeminiText(rawText: string): string[] | null {
+  try {
+    const cleaned = rawText
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+    const parsedJson: unknown = JSON.parse(cleaned);
+    const validated = geminiQuestionsSchema.safeParse(parsedJson);
+    return validated.success ? validated.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface GenerateWithGeminiOptions {
+  apiKey: string | undefined;
+  model?: string;
+  systemPrompt: string;
+  targetCollege: string;
+  gradField?: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  backoffMs?: number;
+}
+
+/**
+ * Calls Google Gemini with an explicit timeout, strict Zod output validation,
+ * and at most ONE bounded retry on transient errors or malformed output.
+ * Always resolves to a safe result or labelled fallback — never throws raw provider errors.
+ */
+export async function generateQuestionsWithGemini(
+  options: GenerateWithGeminiOptions
+): Promise<GeminiGenerationResult> {
+  const fallback = buildFallbackQuestions(options.targetCollege, options.gradField);
+
+  if (!options.apiKey || !options.apiKey.trim()) {
+    return { ok: false, reason: 'missing_api_key', questions: fallback, attempts: 0 };
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? GEMINI_TIMEOUT_MS;
+  const backoffMs = options.backoffMs ?? GEMINI_RETRY_BACKOFF_MS;
+  const model = options.model || DEFAULT_GEMINI_MODEL;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(options.apiKey)}`;
+
+  let lastReason: 'timeout' | 'provider_error' | 'invalid_output' = 'provider_error';
+  const maxAttempts = 2; // 1 initial + 1 bounded retry
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: options.systemPrompt }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: 'Generate the mock interview questions based on the profile.' }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        lastReason = 'provider_error';
+        if (attempt < maxAttempts && isTransientStatus(response.status)) {
+          await new Promise((r) => setTimeout(r, backoffMs));
+          continue;
+        }
+        return { ok: false, reason: lastReason, questions: fallback, attempts: attempt };
+      }
+
+      const data = (await response.json().catch(() => null)) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      } | null;
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (typeof text !== 'string' || !text.trim()) {
+        lastReason = 'invalid_output';
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, backoffMs));
+          continue;
+        }
+        return { ok: false, reason: lastReason, questions: fallback, attempts: attempt };
+      }
+
+      const validatedQuestions = parseGeminiText(text);
+      if (validatedQuestions) {
+        return { ok: true, questions: validatedQuestions, attempts: attempt };
+      }
+
+      lastReason = 'invalid_output';
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, backoffMs));
+        continue;
+      }
+      return { ok: false, reason: lastReason, questions: fallback, attempts: attempt };
+    } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      lastReason = isAbort ? 'timeout' : 'provider_error';
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, backoffMs));
+        continue;
+      }
+      return { ok: false, reason: lastReason, questions: fallback, attempts: attempt };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, reason: lastReason, questions: fallback, attempts: maxAttempts };
+}

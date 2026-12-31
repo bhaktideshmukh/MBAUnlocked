@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
+import { extractApiErrorMessage } from '@/lib/api-error-client';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -25,8 +26,8 @@ export default function RegisterPage() {
         body: JSON.stringify({ name, email, password })
       });
       
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to register');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, 'Failed to register'));
       
       router.push('/');
       router.refresh();
@@ -51,7 +52,10 @@ export default function RegisterPage() {
         </div>
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>Password</label>
-          <input type="password" required className="input-field" value={password} onChange={e => setPassword(e.target.value)} />
+          <input type="password" required minLength={8} className="input-field" value={password} onChange={e => setPassword(e.target.value)} />
+          <p style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            At least 8 characters, including a letter and a number.
+          </p>
         </div>
         {error && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.875rem' }}>{error}</div>}
         <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>

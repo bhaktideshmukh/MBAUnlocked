@@ -75,7 +75,9 @@ describe('server-side consent enforcement', async () => {
       const res = await aiPredictPost(req);
       assert.equal(res.status, 400, `Expected 400 for consent=${JSON.stringify(consent)}`);
       const body = await res.json();
-      assert.match(body.error, /consent/i);
+      assert.equal(body.error.code, 'VALIDATION_ERROR');
+      assert.ok(typeof body.error.requestId === 'string' && body.error.requestId.length > 0);
+      assert.match(body.error.message, /consent/i);
     }
   });
 

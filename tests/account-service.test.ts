@@ -44,6 +44,7 @@ function createInMemoryAccountDb(passwordHash: string, rateLimitGenerations = 0)
 
   const now = new Date('2026-12-31T10:00:00.000Z');
 
+  let rlCount = rateLimitGenerations;
   const db: AccountDbClient & UserLookupDb = {
     user: {
       findUnique: async ({ where }) => {
@@ -51,13 +52,13 @@ function createInMemoryAccountDb(passwordHash: string, rateLimitGenerations = 0)
         return u ?? null;
       },
     },
-    ipRateLimit: {
-      upsert: async ({ create }) => ({
-        ip: create.ip,
-        generations: rateLimitGenerations,
-        lastResetAt: now,
-      }),
-      update: async () => ({}),
+    $queryRaw: async <T,>(_strings: TemplateStringsArray, ...values: unknown[]) => {
+      const limit = Number(values[6]);
+      if (rlCount < limit) {
+        rlCount += 1;
+        return [{ generations: rlCount, lastResetAt: now }] as unknown as T;
+      }
+      return [] as unknown as T;
     },
     $transaction: async (fn) =>
       fn({

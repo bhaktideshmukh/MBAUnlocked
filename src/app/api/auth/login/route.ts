@@ -1,32 +1,81 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
-import { encrypt } from '@/lib/auth';
 import { cookies } from 'next/headers';
+import { prisma } from '@/lib/prisma';
+import { encrypt, getSessionCookieOptions, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { loginWithCredentials } from '@/lib/auth-service';
+import { extractClientIp } from '@/lib/client-ip';
+import { apiError, createRequestId, logEvent, readJsonBody } from '@/lib/errors';
+import { INPUT_LIMITS } from '@/lib/schemas';
 
 export async function POST(req: Request) {
-  try {
-    const { email, password } = await req.json();
+  const startedAt = Date.now();
+  const requestId = createRequestId(req);
+  const route = '/api/auth/login';
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
-    }
-
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
-
-    const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
-
-    const session = await encrypt({ id: user.id, email: user.email, name: user.name });
-    (await cookies()).set('session', session, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
-
-    return NextResponse.json({ user: { id: user.id, email: user.email, name: user.name } });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const bodyRes = await readJsonBody(req, INPUT_LIMITS.authBodyBytes);
+  if (!bodyRes.ok) {
+    logEvent({
+      level: 'warn',
+      requestId,
+      route,
+      method: 'POST',
+      status: bodyRes.status,
+      latencyMs: Date.now() - startedAt,
+      code: bodyRes.code,
+    });
+    return apiError(bodyRes.status, bodyRes.code, bodyRes.message, requestId);
   }
+
+  const clientIp = extractClientIp(req.headers);
+  const result = await loginWithCredentials(prisma, bodyRes.data, clientIp);
+
+  if (!result.ok) {
+    logEvent({
+      level: result.status >= 500 ? 'error' : 'warn',
+      requestId,
+      route,
+      method: 'POST',
+      status: result.status,
+      latencyMs: Date.now() - startedAt,
+      code: result.code,
+    });
+    return apiError(
+      result.status,
+      result.code,
+      result.message,
+      requestId,
+      result.fieldErrors,
+      result.retryAfterSeconds ? { 'Retry-After': String(result.retryAfterSeconds) } : undefined
+    );
+  }
+
+  try {
+    const session = await encrypt(result.user);
+    (await cookies()).set(SESSION_COOKIE_NAME, session, getSessionCookieOptions());
+  } catch {
+    logEvent({
+      level: 'error',
+      requestId,
+      route,
+      method: 'POST',
+      status: 500,
+      latencyMs: Date.now() - startedAt,
+      code: 'INTERNAL_ERROR',
+    });
+    return apiError(500, 'INTERNAL_ERROR', 'Could not create session. Please try again.', requestId);
+  }
+
+  logEvent({
+    level: 'info',
+    requestId,
+    route,
+    method: 'POST',
+    status: 200,
+    latencyMs: Date.now() - startedAt,
+  });
+
+  return NextResponse.json(
+    { user: result.user },
+    { status: 200, headers: { 'x-request-id': requestId } }
+  );
 }

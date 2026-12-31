@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
+import { extractApiErrorMessage } from '@/lib/api-error-client';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -24,8 +25,8 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password })
       });
       
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to login');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, 'Invalid email or password.'));
       
       router.push('/');
       router.refresh();
