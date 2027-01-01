@@ -28,13 +28,19 @@ export default function ModerationPage() {
       </header>
 
       <section className={styles.section}>
-        <h2>1. How transcripts are published today</h2>
+        <h2>1. How transcripts are published</h2>
         <p>
-          MBAUnlocked hosts community-submitted experiences and scraped public posts.
-          Transcripts are <strong>not reviewed or verified before publishing</strong>, and
-          occasional misclassifications or formatting issues can occur (for example, a post
-          tagged under the wrong college). Treat individual transcripts as peer-shared notes
-          rather than official records.
+          MBAUnlocked hosts community-submitted experiences and sourced public posts. All new
+          submissions and newly imported posts enter a{' '}
+          <strong>review queue before appearing publicly</strong>. A maintainer checks them
+          for obvious issues such as missing redactions, wrong college tagging, or spam before
+          approving them for display.
+        </p>
+        <p>
+          However, peer-shared transcripts are <strong>not independently fact-checked</strong>{' '}
+          against official records, and occasional misclassifications or formatting issues can
+          still exist (including in older imported posts). Treat individual transcripts as
+          peer-shared notes rather than official records.
         </p>
       </section>
 

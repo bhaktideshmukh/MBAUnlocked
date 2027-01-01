@@ -31,10 +31,12 @@ export default function TermsPage() {
         <h2>1. What MBAUnlocked provides</h2>
         <p>
           MBAUnlocked collects real interview transcripts shared by aspirants and public
-          community posts, alongside an AI Mock Questions tool powered by Google Gemini.
-          Transcripts are <strong>not independently verified</strong> before publishing, and
-          generated questions are practice prompts—not guarantees of what an interview panel
-          will ask.
+          community posts, alongside an AI Mock Questions tool powered by Google Gemini. New
+          submissions and newly imported posts are{' '}
+          <strong>reviewed before appearing publicly</strong>, but transcripts are peer-shared
+          accounts and are <strong>not independently fact-checked</strong> as official records.
+          Generated mock questions are practice prompts—not guarantees of what an interview
+          panel will ask.
         </p>
       </section>
 
@@ -51,8 +53,9 @@ export default function TermsPage() {
             submitting.
           </li>
           <li>
-            By submitting a transcript, you allow MBAUnlocked to display it publicly to help
-            other MBA aspirants prepare. Do not submit illegal, defamatory, or harassing material.
+            By submitting a transcript, you allow MBAUnlocked to review it and, once approved,
+            display it publicly to help other MBA aspirants prepare. Do not submit illegal,
+            defamatory, or harassing material.
           </li>
         </ul>
       </section>
