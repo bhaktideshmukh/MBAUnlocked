@@ -53,7 +53,7 @@ describe('TranscriptCard display of missing / not-stated fields', async () => {
     assert.ok(!html.includes('Panel size'), 'Should hide panelSize 0');
     assert.ok(!html.includes('>NA<'), 'Should never display raw NA');
     assert.ok(!html.includes('Unknown'), 'Should never display raw Unknown');
-    assert.ok(html.includes('Other'));
+    assert.ok(!html.includes('Other'), 'Should hide gradField Other (unparsed default)');
     assert.ok(html.includes('Imported submission'));
     assert.ok(html.includes('2026 season'));
   });
