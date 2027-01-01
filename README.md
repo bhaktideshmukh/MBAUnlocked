@@ -1,229 +1,95 @@
-# 🚀 MBAUnlocked
+# MBAUnlocked
 
-> **The ultimate community-driven, AI-powered platform for Indian MBA aspirants preparing for WAT-PI (Written Ability Test & Personal Interview) rounds across top Indian B-Schools.**
+Community-driven platform for Indian MBA aspirants preparing for WAT-PI interviews across **40 colleges and admission routes** (IIMs, XLRI, FMS, ISB, SPJIMR, MDI, IIFT, IIT management programs, IIM CAP, IIM JAP/SAP, and more).
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.2-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-5.22-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791?style=for-the-badge&logo=postgresql)](https://www.postgresql.org/)
+## Architecture Overview
 
----
+- **Framework:** Next.js 16.2 (`App Router`), React 19.2, TypeScript 5
+- **Database & ORM:** PostgreSQL (Supabase in production) with Prisma 5.22
+- **Auth:** Email/password with `bcryptjs` hashing (72-byte cap) and HS256 JWT cookies via `jose` (`USER` / `ADMIN` roles)
+- **AI Mock Questions:** Google Gemini API (`POST /api/ai-predict`) with strict Zod input/output validation, atomic DB-backed quotas (`3/24h` signed-out per IP, `5/24h` signed-in per account), cache-before-quota lookup, consent gating, and labelled fallback responses when unconfigured or unavailable
+- **Moderation & Provenance:** All new submissions and imported posts enter as `PENDING` and only appear publicly once approved (`moderationStatus = 'APPROVED'`). Admins review submissions and PR 1 correction reports at `/admin/moderation` with transactional audit logging (`ModerationAuditLog`).
+- **Observability:**
+  - `GET /api/health`: lightweight `SELECT 1` DB check with a 3-second timeout (returns `200 ok` or `503 degraded`)
+  - Structured JSON logs with `requestId` correlation and no user content/secrets
+  - Optional Sentry integration (`@sentry/nextjs`) for server + browser errors with PII scrubbing; completely disabled when `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are unset
+  - External uptime monitor setup: see [docs/uptime.md](docs/uptime.md)
+  - Backup & restore runbook: see [docs/BACKUP_RUNBOOK.md](docs/BACKUP_RUNBOOK.md)
 
-## 📖 About MBAUnlocked
-
-Securing an interview call from premier Indian business schools (IIM Ahmedabad, Bangalore, Calcutta, Lucknow, Kozhikode, FMS, XLRI, SPJIMR, ISB, IITs, etc.) is only half the battle. The final hurdle—the **Personal Interview (PI) & Written Ability Test (WAT)**—requires authentic insight into real interview questions, panel dynamics, and candidate experiences.
-
-**MBAUnlocked** bridges the gap between aspirants and past successful candidates by providing:
-1. **Real Transcripts Archive**: A searchable repository of real interview transcripts from aspirants (community-submitted and scraped; not independently verified), filterable by college, academic category, gender, work experience, and final verdict.
-2. **AI Mock Questions**: A tailored AI tool powered by Google Gemini that uses your profile (and, when available, past transcript Q&A for the selected college) to generate practice interview questions.
-3. **Crowdsourced & Scraped Insights**: Automated scrapers collecting transcripts from community platforms (Reddit) alongside direct user submissions.
-
----
-
-## ✨ Features
-
-- 🏛️ **40 Colleges & Admission Routes**: Dedicated hubs for top-tier Indian MBA institutions and consortium admission routes (IIM A/B/C/L/K/I/M, FMS, XLRI, SPJIMR, MDI, IIFT, IIT DMS/SJMSOM/VGSOM/Kanpur/Madras, IIM CAP, IIM JAP/SAP, etc.).
-- 🔍 **Granular Profile Filtering**: Search interview transcripts by:
-  - **Category**: General, OBC, SC, ST, EWS
-  - **Academic Background**: Engineering, Commerce, Arts, Science, Medical
-  - **Metrics**: CAT Percentile, Panel Size, Work Experience
-  - **Verdict**: Converted, Waitlisted, Rejected
-- 🤖 **AI Mock Questions**: Practice questions generated per profile via Google Gemini with optional Resume/CV summary and SOP inputs, explicit consent gating, PII pattern warnings, and a daily IP-based rate limit (3/day).
-- ✍️ **Community Contributions**: Submit your own interview experience with optional anonymity and consent confirmation.
-- 🕷️ **Automated Scraping Pipeline**: Built-in Reddit scraper (`snoowrap` + custom parsers) to keep interview experiences up to date.
-- 🔐 **Privacy & Security**: Transparent disclosures (`/privacy`, `/terms`, `/moderation`), account-area data deletion (`/account`), and secure password hashing (`bcryptjs` + JWT).
-
----
-
-## 📸 Screenshots
-
-### 🏠 Landing Page & Hero
-![Landing Page](public/screenshots/hero.png)
-
----
-
-### 🎉 Campus Life & Aspirant Achievements
-![Campus Life & Community](public/screenshots/campus-life.png)
-
----
-
-### 🏛️ College Selection & Dedicated Dashboards
-| College Selection Hub | College Specific Dashboard |
-| :---: | :---: |
-| ![Select College Hub](public/screenshots/select-college.png) | ![College Dashboard](public/screenshots/college-dashboard.png) |
-
----
-
-### 📚 Interview Transcripts Explorer & Detailed View
-| Profile Matching Questionnaire | Filtered Transcripts List |
-| :---: | :---: |
-| ![Profile Questionnaire](public/screenshots/profile-questionnaire.png) | ![Transcripts List](public/screenshots/transcripts-list.png) |
-
-#### 📄 Expanded Transcript Details
-![Detailed Interview Transcript](public/screenshots/transcript-detail.png)
-
----
-
-### 🤖 AI Mock Questions
-
-| Form | Generated Questions |
-| :---: | :---: |
-| ![AI Mock Questions Form](public/screenshots/ai-predictor-form.png) | ![AI Mock Questions Output](public/screenshots/ai-predicted-questions.png) |
-
----
-
-### ✍️ Share Your Experience Form
-![Share Experience Form](public/screenshots/share-experience.png)
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend & UI
-- **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
-- **Library**: [React 19](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: Vanilla CSS Modules (Custom CSS Design System, Responsive Glassmorphism Layouts)
-- **Icons**: [Lucide React](https://lucide.dev/)
-
-### Backend & Database
-- **Database**: PostgreSQL (Hosted on Supabase / Neon / Local)
-- **ORM**: [Prisma ORM](https://www.prisma.io/)
-- **Authentication**: JWT (`jose`) & `bcryptjs`
-- **AI Integration**: Google Gemini API (`@google/genai` / HTTP integration)
-
-### Utilities & Automation
-- **Data Scraping**: `snoowrap` (Reddit API Client)
-- **Script Execution**: `tsx`
-
----
-
-## 📁 Project Structure
-
-```
-MBAUnlocked/
-├── prisma/
-│   ├── schema.prisma       # Database schema (User, Transcript, QuestionAnswer, etc.)
-│   └── seed.ts             # Initial database seeder script
-├── public/
-│   ├── images/             # Static college & campus imagery
-│   └── screenshots/        # Project screenshots showcased in README
-├── scripts/
-│   ├── scrape.ts           # Reddit scraper for harvesting WAT-PI experiences
-│   ├── config.ts           # Subreddit configuration and keyword rules
-│   └── clean_db.ts         # Database cleanup utilities
-├── src/
-│   ├── app/
-│   │   ├── page.tsx        # Landing Page
-│   │   ├── colleges/       # College list & individual dashboards
-│   │   ├── ai-mock/        # AI Mock Questions tool
-│   │   ├── add-experience/ # User transcript submission page
-│   │   ├── login/          # User login page
-│   │   ├── register/       # User registration page
-│   │   └── api/            # Next.js API Routes (AI mock questions, auth, account, report)
-│   ├── components/         # Reusable UI Components (Navbar, Footer, Hero, Cards)
-│   └── lib/                # Shared utilities, Prisma client, mock data, auth helpers
-├── .env                    # Environment variables configuration
-└── package.json            # Dependencies and scripts
-```
-
----
-
-## 🚀 Getting Started
-
-Follow these instructions to set up and run MBAUnlocked locally on your machine.
+## Local Setup
 
 ### Prerequisites
+- Node.js `20` (LTS)
+- npm
+- PostgreSQL `15+` (production runs PostgreSQL `17.6`)
 
-Ensure you have the following installed on your system:
-- **Node.js**: `v18.x` or higher
-- **npm** / **yarn** / **pnpm** / **bun**
-- **PostgreSQL Database** (or a free cloud database like [Supabase](https://supabase.com) or [Neon](https://neon.tech))
-
-### 1. Clone the Repository
-
+### Steps
 ```bash
-git clone https://github.com/your-username/MBAUnlocked.git
+git clone https://github.com/bhaktideshmukh/MBAUnlocked.git
 cd MBAUnlocked
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-### 3. Configure Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-# PostgreSQL Connection (Pooling & Direct)
-DATABASE_URL="postgresql://user:password@localhost:5432/mbaunlocked?pgbouncer=true"
-DIRECT_URL="postgresql://user:password@localhost:5432/mbaunlocked"
-
-# Google Gemini API Key (For AI Mock Questions)
-GEMINI_API_KEY="your_gemini_api_key_here"
-
-# JWT Secret for Authentication
-JWT_SECRET="your_random_jwt_secret_key"
-
-# Optional: Reddit Scraper Credentials (if running scripts/scrape.ts)
-REDDIT_CLIENT_ID="your_reddit_client_id"
-REDDIT_CLIENT_SECRET="your_reddit_client_secret"
-REDDIT_USER_AGENT="MBAUnlockedScraper/1.0"
-REDDIT_USERNAME="your_reddit_username"
-REDDIT_PASSWORD="your_reddit_password"
-RESET_BEFORE_SCRAPE="false"
-```
-
-### 4. Setup Database & Seed Initial Data
-
-Run the Prisma commands to push the database schema and generate the client:
-
-```bash
-# Push schema to PostgreSQL database
-npx prisma db push
-
-# Generate Prisma Client
+npm ci
+cp .env.example .env
+# Fill in DATABASE_URL, DIRECT_URL, and JWT_SECRET (minimum 32 random chars)
+npx prisma migrate deploy
 npx prisma generate
-
-# Seed initial database with sample transcripts
-npx prisma db seed
-```
-
-### 5. Run Development Server
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+Generate a `JWT_SECRET`:
+```bash
+openssl rand -base64 32
+```
 
----
+Open [http://localhost:3000](http://localhost:3000).
 
-## 📜 Available Scripts
+## Environment Variables
+
+See [.env.example](.env.example) for template formatting. Never commit `.env`.
+
+| Variable | Required | Purpose |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | Yes | Pooled PostgreSQL connection string used at runtime (e.g. Supabase PgBouncer port `6543` with `?pgbouncer=true`) |
+| `DIRECT_URL` | Optional | Direct/session PostgreSQL URL used by Prisma CLI migrations (recommended on pooled hosts) |
+| `JWT_SECRET` | Yes | HS256 signing secret (min 32 chars). Server fails fast at startup if missing or shorter |
+| `GEMINI_API_KEY` | Optional | Google Gemini API key for AI Mock Questions. If unset, returns labelled fallback questions |
+| `GEMINI_MODEL` | Optional | Gemini model override (defaults to `gemini-3.5-flash`) |
+| `SENTRY_DSN` | Optional | Server-side Sentry DSN. Disabled when unset |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional | Browser-side Sentry DSN (also added to CSP `connect-src` when set). Disabled when unset |
+| `RESET_BEFORE_SCRAPE` | Optional | Used only by `scripts/scrape.ts` |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` / `REDDIT_USER_AGENT` / `REDDIT_USERNAME` / `REDDIT_PASSWORD` | Optional | Reddit API credentials used only by `scripts/scrape.ts` |
+
+## Tests & CI Commands
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Starts the Next.js development server on port 3000 |
-| `npm run build` | Generates Prisma client and builds the production app bundle |
-| `npm run start` | Runs the production build server |
-| `npm run lint` | Runs ESLint code quality checks |
-| `npm run scrape` | Executes the Reddit scraper script (`scripts/scrape.ts`) |
+| `npm run dev` | Start Next.js development server |
+| `npx tsc --noEmit` | TypeScript strict typecheck |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests (`tsx --test tests/*.test.ts`) |
+| `npm run build` | Run `prisma generate && next build` |
+| `npm run test:e2e` | Run Playwright smoke tests against a locally built server (`e2e/smoke.spec.ts`) |
+| `npm run scrape` | Run idempotent Reddit ingestion script (`scripts/scrape.ts`) |
 
----
+CI (`.github/workflows/ci.yml`) runs on pull requests to `master` and pushes to `pr5-*` branches:
+1. `verify`: `npm ci` → `prisma generate` → `tsc --noEmit` → `npm run lint` → `npm test` → `npm run build` (uses CI-only placeholder env vars, never real secrets)
+2. `e2e`: ephemeral `postgres:17` service container → `prisma migrate deploy` → `scripts/seed_e2e.ts` (enforces `localhost`/`127.0.0.1` only) → `npm run build` → `npm run test:e2e`
 
-## 🤝 Contributing
+## Database Migration Workflow
 
-Contributions are welcome! If you find a bug, have an idea for a feature, or want to add transcripts for more colleges:
+- **Never deploy application code ahead of its schema migration.** Apply additive migrations first, verify row counts and compatibility, then merge/deploy code.
+- **Baseline already recorded:** `_prisma_migrations` in production tracks:
+  1. `20260101000000_0_init` (baseline pre-Report schema, resolved as applied)
+  2. `20261231000000_add_report_model` (PR 1 `Report` table, resolved as applied)
+  3. `20270101000000_add_moderation_and_provenance` (PR 4 migration, deployed)
+- **Supabase port `5432` note:** The Supabase session pooler (`port 5432`) is unreachable/times out from the maintainer's local network, and `db.<project-ref>.supabase.co` is IPv6-only. Run production `prisma migrate deploy` from GitHub Actions (with `DIRECT_URL` and `DATABASE_URL` stored as repo secrets), **not** from the blocked local network.
+- **Backups before schema changes:** Supabase Free tier has no automated daily backups or PITR. Always take and restore-verify a manual `pg_dump` before applying migrations or backfills (see [docs/BACKUP_RUNBOOK.md](docs/BACKUP_RUNBOOK.md)).
+- **Backfill script:** `scripts/backfill_transcripts.ts` defaults to `--dry-run` (zero writes) and is idempotent on re-runs.
 
-1. Fork the project repository.
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the Branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+## Deployment
 
----
+Production deploys automatically on push/merge to `master` via Vercel (`https://mba-unlocked.vercel.app`).
 
+1. Ensure required Vercel environment variables (`DATABASE_URL`, `JWT_SECRET`, and optional `GEMINI_API_KEY`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`) are configured.
+2. If the change includes a schema migration, back up production first and apply the migration before merging to `master`.
+3. Open a PR to `master`, wait for both CI jobs (`verify` and `e2e`) to pass, and review the diff.
+4. Merge to `master` and verify `/api/health`, `/colleges`, and `/admin/moderation` (admin account gets access; non-admin gets `403`).

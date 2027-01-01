@@ -9,6 +9,15 @@ const postgresUrlSchema = z
     'must be a valid postgres:// or postgresql:// connection URL'
   );
 
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val.startsWith('https://') || val.startsWith('http://'),
+    'must be a valid http(s):// URL'
+  )
+  .optional();
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: postgresUrlSchema,
@@ -22,6 +31,8 @@ export const envSchema = z.object({
     .trim()
     .regex(/^[a-zA-Z0-9._-]+$/, 'must be a valid Gemini model identifier')
     .optional(),
+  SENTRY_DSN: optionalUrlSchema,
+  NEXT_PUBLIC_SENTRY_DSN: optionalUrlSchema,
 });
 
 export type ValidatedEnv = z.infer<typeof envSchema>;
@@ -36,6 +47,8 @@ export function validateEnv(source: Record<string, string | undefined> = process
   if (normalized.DIRECT_URL === '') normalized.DIRECT_URL = undefined;
   if (normalized.GEMINI_API_KEY === '') normalized.GEMINI_API_KEY = undefined;
   if (normalized.GEMINI_MODEL === '') normalized.GEMINI_MODEL = undefined;
+  if (normalized.SENTRY_DSN === '') normalized.SENTRY_DSN = undefined;
+  if (normalized.NEXT_PUBLIC_SENTRY_DSN === '') normalized.NEXT_PUBLIC_SENTRY_DSN = undefined;
 
   const result = envSchema.safeParse(normalized);
   if (!result.success) {

@@ -2,10 +2,23 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "AIzaSyB_tOlxnwAg6mSnXCISqAI2yO5w-jNQlG0";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+if (!GEMINI_API_KEY) {
+  throw new Error('GEMINI_API_KEY environment variable is required.');
+}
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
 
-async function callGemini(text: string): Promise<any> {
+interface ExtractedSeedData {
+  category?: string;
+  gradField?: string;
+  gender?: string;
+  catPercentile?: string;
+  workExperience?: string;
+  verdict?: string;
+  qna?: Array<{ q: string; a: string }>;
+}
+
+async function callGemini(text: string): Promise<ExtractedSeedData> {
   const systemPrompt = `You are a structured data extractor for IIM interview transcripts.
 Return ONLY valid JSON.
 Fields: catPercentile (string), gender (Male/Female/NA), category (General/OBC/NC-OBC/SC/ST/EWS/NA), 
@@ -79,7 +92,7 @@ Verdict: Converted.
       contactInfo: `reddit:${postId}`,
       fullText: `${title}\n\n${selftext}`,
       questions: {
-        create: extracted.qna?.map((q: any) => ({ q: q.q, a: q.a })) || []
+        create: extracted.qna?.map((q: { q: string; a: string }) => ({ q: q.q, a: q.a })) || []
       }
     }
   });

@@ -33,7 +33,7 @@ export default function QuestionnairePage({ params }: { params: Promise<{ colleg
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const query = new URLSearchParams(formData as any).toString();
+    const query = new URLSearchParams(formData).toString();
     router.push(`/colleges/${collegeId}/transcripts?${query}`);
   };
 
