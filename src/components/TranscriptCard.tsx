@@ -86,7 +86,7 @@ export default function TranscriptCard({
   const showVerdict = verdictAttr !== 'Unknown';
   const profileParts: string[] = [];
   if (categoryLabel !== 'Not shared') profileParts.push(categoryLabel);
-  if (gradFieldLabel !== 'Not shared') {
+  if (gradFieldLabel !== 'Not shared' && gradFieldLabel.toLowerCase() !== 'other') {
     profileParts.push(t.hasMasters ? `${gradFieldLabel} (Master's)` : gradFieldLabel);
   } else if (t.hasMasters) {
     profileParts.push("Master's");

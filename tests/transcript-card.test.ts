@@ -20,7 +20,7 @@ nodeModule._extensions['.css'] = (mod) => {
 describe('TranscriptCard display of missing / not-stated fields', async () => {
   const { default: TranscriptCard } = await import('../src/components/TranscriptCard');
 
-  it('hides panelSize 0, NA category/gender/percentile/workEx, and Unknown verdict', () => {
+  it('hides panelSize 0, NA category/gender/percentile/workEx, Other gradField, and Unknown verdict', () => {
     const html = renderToStaticMarkup(
       React.createElement(TranscriptCard, {
         collegeName: 'IIM Kozhikode',
@@ -53,7 +53,8 @@ describe('TranscriptCard display of missing / not-stated fields', async () => {
     assert.ok(!html.includes('Panel size'), 'Should hide panelSize 0');
     assert.ok(!html.includes('>NA<'), 'Should never display raw NA');
     assert.ok(!html.includes('Unknown'), 'Should never display raw Unknown');
-    assert.ok(html.includes('Other'));
+    assert.ok(!html.includes('>Other<'), 'Should hide unparsed default gradField "Other"');
+    assert.ok(!html.includes('<p>'), 'Should omit empty profile summary <p> when all profile fields are hidden');
     assert.ok(html.includes('Imported submission'));
     assert.ok(html.includes('2026 season'));
   });
