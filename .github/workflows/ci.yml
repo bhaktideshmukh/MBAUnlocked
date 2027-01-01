@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: ['pr5-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Unit Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      # CI-only placeholders — never real secrets or production DB credentials
+      DATABASE_URL: 'postgresql://ci:ci@localhost:5432/ci_unused?schema=public'
+      DIRECT_URL: 'postgresql://ci:ci@localhost:5432/ci_unused?schema=public'
+      JWT_SECRET: 'ci-only-dummy-jwt-secret-not-for-production-use-12345'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  e2e:
+    name: Playwright Smoke Tests
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: mbaunlocked_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI-only ephemeral Postgres container — never production
+      DATABASE_URL: 'postgresql://postgres:ci_password@127.0.0.1:5432/mbaunlocked_e2e?schema=public'
+      DIRECT_URL: 'postgresql://postgres:ci_password@127.0.0.1:5432/mbaunlocked_e2e?schema=public'
+      JWT_SECRET: 'ci-only-dummy-jwt-secret-not-for-production-use-12345'
+      NEXT_TELEMETRY_DISABLED: '1'
+      CI: 'true'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations to ephemeral Postgres
+        run: npx prisma migrate deploy
+
+      - name: Seed E2E fixtures (local DB only)
+        run: npx tsx scripts/seed_e2e.ts
+
+      - name: Build production app
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke tests
+        run: npm run test:e2e

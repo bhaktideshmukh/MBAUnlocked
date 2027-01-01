@@ -545,6 +545,11 @@ Verdict: Awaited.`}
                 </li>
               </ul>
               <p style={{ margin: '0 0 0.4rem' }}>
+                <strong>Review before publishing:</strong> All new submissions enter a review queue
+                and do not appear publicly until an administrator approves them (to check for
+                missing redactions, wrong college tagging, or spam).
+              </p>
+              <p style={{ margin: '0 0 0.4rem' }}>
                 <strong>Redaction reminder:</strong> Please remove phone numbers, email addresses, roll numbers, full names of interviewers/candidates, and confidential employer details.
               </p>
               <p style={{ margin: 0 }}>
