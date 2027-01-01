@@ -82,6 +82,21 @@ export default function TranscriptCard({
   );
 
   const hasContent = Boolean(t.fullText || (t.questions && t.questions.length > 0));
+  const showPercentile = percentileLabel !== 'Not shared';
+  const showVerdict = verdictAttr !== 'Unknown';
+  const profileParts: string[] = [];
+  if (categoryLabel !== 'Not shared') profileParts.push(categoryLabel);
+  if (gradFieldLabel !== 'Not shared') {
+    profileParts.push(t.hasMasters ? `${gradFieldLabel} (Master's)` : gradFieldLabel);
+  } else if (t.hasMasters) {
+    profileParts.push("Master's");
+  }
+  if (genderLabel !== 'Not shared') profileParts.push(genderLabel);
+  if (workExLabel !== 'Not shared') {
+    profileParts.push(`Work Ex: ${workExLabel}${companyLabel ? ` (${companyLabel})` : ''}`);
+  } else if (companyLabel) {
+    profileParts.push(companyLabel);
+  }
 
   return (
     <article className={`${styles.card} ${highlight ? styles.cardHighlight : ''}`}>
@@ -110,25 +125,27 @@ export default function TranscriptCard({
               ) : (
                 'Candidate'
               )}
-              <span style={{ margin: '0 8px', color: 'var(--text-muted)' }}>•</span>
-              {percentileLabel === 'Not shared' ? 'Percentile: Not shared' : percentileLabel}
+              {showPercentile && (
+                <>
+                  <span style={{ margin: '0 8px', color: 'var(--text-muted)' }}>•</span>
+                  {percentileLabel}
+                </>
+              )}
             </h3>
-            <p>
-              {categoryLabel} • {gradFieldLabel}
-              {t.hasMasters ? " (Master's)" : ''} • {genderLabel} • Work Ex: {workExLabel}
-              {companyLabel ? ` (${companyLabel})` : ''}
-            </p>
+            {profileParts.length > 0 && <p>{profileParts.join(' • ')}</p>}
           </div>
         </div>
 
-        <div className={styles.headerActions}>
-          <div className={styles.verdictBadge} data-verdict={verdictAttr}>
-            {verdictAttr === 'Converted' && <CheckCircle size={16} aria-hidden="true" />}
-            {verdictAttr === 'Waitlisted' && <Clock size={16} aria-hidden="true" />}
-            {verdictAttr === 'Rejected' && <XCircle size={16} aria-hidden="true" />}
-            <span>Verdict: {verdictLabel}</span>
+        {showVerdict && (
+          <div className={styles.headerActions}>
+            <div className={styles.verdictBadge} data-verdict={verdictAttr}>
+              {verdictAttr === 'Converted' && <CheckCircle size={16} aria-hidden="true" />}
+              {verdictAttr === 'Waitlisted' && <Clock size={16} aria-hidden="true" />}
+              {verdictAttr === 'Rejected' && <XCircle size={16} aria-hidden="true" />}
+              <span>Verdict: {verdictLabel}</span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className={styles.meta}>

@@ -48,3 +48,6 @@ next-env.d.ts
 *.sqlite
 *.sqlite3
 dev.db
+
+# Local/private staging data (do not commit to public repo)
+/scripts/data/
