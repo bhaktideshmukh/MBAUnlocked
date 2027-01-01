@@ -64,7 +64,10 @@ export default function TranscriptCard({
   const linkHref = !t.anonymous ? getSafeExternalHref(t.contactInfo) : null;
   const percentileLabel = formatPercentile(t.catPercentile);
   const categoryLabel = formatNotShared(t.category);
-  const gradFieldLabel = formatNotShared(t.gradField);
+  const gradFieldLabel =
+    t.gradField?.trim().toLowerCase() === 'other'
+      ? 'Not shared'
+      : formatNotShared(t.gradField);
   const genderLabel = formatNotShared(t.gender);
   const workExLabel = formatWorkEx(t.workExperience);
   const companyLabel = t.companyName && t.companyName.trim().toLowerCase() !== 'na'
