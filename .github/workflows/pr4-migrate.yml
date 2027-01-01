@@ -1,7 +1,9 @@
 name: PR 4 Baseline & Migrate
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [pr4-rollout]
+    paths: ['.github/workflows/pr4-migrate.yml']
 
 permissions:
   contents: read
