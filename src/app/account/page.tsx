@@ -34,6 +34,14 @@ export default async function AccountPage() {
     collegeName: collegeNameMap.get(t.collegeId) || t.collegeId,
     dateLabel: formatDateDisplay(t.date) || 'Not shared',
     verdictLabel: formatVerdict(t.verdict),
+    statusLabel:
+      t.moderationStatus === 'APPROVED'
+        ? 'Approved'
+        : t.moderationStatus === 'REJECTED'
+        ? 'Rejected'
+        : t.moderationStatus === 'TAKEN_DOWN'
+        ? 'Taken down'
+        : 'Pending review',
     preview:
       getTranscriptTitlePreview({ fullText: t.fullText, questions: t.questions }) ||
       'Interview transcript',

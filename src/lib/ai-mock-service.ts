@@ -22,8 +22,8 @@ const AI_DB_TIMEOUT_MS = 5_000;
 export interface AiMockDbClient extends Omit<AtomicRateLimitDb, '$executeRaw'>, PurgeDbClient {
   transcript: {
     findMany: (args: {
-      where: { collegeId: string };
-      include: { questions: true };
+      where: { collegeId: string; moderationStatus: 'APPROVED' };
+      include: { questions: { orderBy: { position: 'asc' } } };
       take: number;
       orderBy: { date: 'desc' };
     }) => Promise<Array<{ questions: Array<{ q: string }> }>>;
@@ -160,11 +160,11 @@ export async function handleAiMockGeneration(
     };
   }
 
-  // 4. Fetch grounding questions from past transcripts (if available)
+  // 4. Fetch grounding questions from APPROVED past transcripts only (if available)
   const previousTranscripts = await withTimeout(
     opts.db.transcript.findMany({
-      where: { collegeId: college.id },
-      include: { questions: true },
+      where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+      include: { questions: { orderBy: { position: 'asc' } } },
       take: 5,
       orderBy: { date: 'desc' },
     }),

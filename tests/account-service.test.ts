@@ -12,6 +12,7 @@ interface MemUser {
   id: string;
   name: string;
   email: string;
+  role: 'USER' | 'ADMIN';
   passwordHash: string;
   createdAt: Date;
 }
@@ -28,8 +29,8 @@ interface MemReport {
 
 function createInMemoryAccountDb(passwordHash: string, rateLimitGenerations = 0) {
   const users: MemUser[] = [
-    { id: 'u1', name: 'Alice', email: 'alice@example.com', passwordHash, createdAt: new Date() },
-    { id: 'u2', name: 'Bob', email: 'bob@example.com', passwordHash, createdAt: new Date() },
+    { id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'USER', passwordHash, createdAt: new Date() },
+    { id: 'u2', name: 'Bob', email: 'bob@example.com', role: 'USER', passwordHash, createdAt: new Date() },
   ];
   const transcripts: MemTranscript[] = [
     { id: 't1', userId: 'u1', anonymous: false, contactInfo: 'linkedin.com/in/alice' },

@@ -25,11 +25,13 @@ export default async function CollegesPage() {
   const [countAggregates, validDateAggregates] = await Promise.all([
     prisma.transcript.groupBy({
       by: ['collegeId'],
+      where: { moderationStatus: 'APPROVED' },
       _count: { _all: true },
     }),
     prisma.transcript.groupBy({
       by: ['collegeId'],
       where: {
+        moderationStatus: 'APPROVED',
         date: {
           gte: new Date('2015-01-01T00:00:00.000Z'),
           lte: now,

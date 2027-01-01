@@ -16,7 +16,9 @@ export async function generateMetadata({
     };
   }
 
-  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const count = await prisma.transcript.count({
+    where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+  });
   const title = `AI Mock Questions for ${college.name} (${count} Transcripts) | MBAUnlocked`;
   const description = `Generate tailored mock interview questions for ${college.name} (${college.city}) using Google Gemini.`;
 

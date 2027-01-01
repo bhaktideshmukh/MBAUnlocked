@@ -22,7 +22,9 @@ export async function generateMetadata({
     };
   }
 
-  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const count = await prisma.transcript.count({
+    where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+  });
   const label = count === 1 ? '1 Transcript' : `${count} Transcripts`;
   const title = `${college.name} MBA Interview Prep (${label}) | MBAUnlocked`;
   const description = `Access ${count} real ${college.name} (${college.city}) interview transcripts, practice with AI Mock Questions, or share your own WAT-PI experience.`;
@@ -50,7 +52,9 @@ export default async function CollegeDashboardPage({
     notFound();
   }
 
-  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const count = await prisma.transcript.count({
+    where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+  });
 
   return (
     <div className={styles.container}>

@@ -69,6 +69,9 @@ export interface SerializedTranscript {
   anonymous: boolean;
   contactInfo: string | null;
   fullText: string | null;
+  sourceType?: string | null;
+  interviewSeason?: string | null;
+  interviewYear?: number | null;
   questions: SerializedQuestion[];
 }
 

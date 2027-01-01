@@ -11,9 +11,13 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
 import { SUPPORTED_COLLEGES, GLOBAL_NOISE } from './config';
+import { ingestTranscriptIdempotent } from '../src/lib/ingestion';
 import fs from 'fs';
 import path from 'path';
+
+const INGESTION_RUN_ID = `reddit-${new Date().toISOString().replace(/[:.]/g, '-')}-${crypto.randomUUID().slice(0, 8)}`;
 
 const prisma = new PrismaClient();
 
@@ -1058,9 +1062,9 @@ async function fetchFullPost(permalink: string): Promise<string> {
 // Storage helpers
 // ---------------------------------------------------------------------------
 
-/** Unique key for deduplication — prefer Reddit post ID over content hash */
+/** Deduplication key using Reddit post ID (backed by UNIQUE (sourceType, sourceId)) */
 function postKey(postId: string): string {
-  return `reddit:${postId}`;
+  return postId.trim();
 }
 
 async function saveTranscript(
@@ -1072,43 +1076,34 @@ async function saveTranscript(
   const title = unescapeMarkdown((post.title ?? '').trim());
   const selftext = unescapeMarkdown((post.selftext ?? '').trim());
   const fullText = `${title}\n\n${selftext}`;
-  const key = postKey(post.id);
+  const sourceId = postKey(post.id);
 
-  // Deduplicate using our pre-fetched Set
-  if (existingKeys.has(key)) return false;
+  if (existingKeys.has(sourceId)) return false;
 
-  const created = await prisma.transcript.create({
-    data: {
-      collegeId,
-      category: profile.category || 'General',
-      gradField: profile.gradField || 'NA',
-      gender: profile.gender || 'NA',
-      catPercentile: profile.catPercentile || 'NA',
-      workExperience: profile.workExperience || 'NA',
-      panelSize: 2,
-      date: post.created_utc ? new Date(post.created_utc * 1000) : new Date(),
-      verdict: profile.verdict || 'NA',
-      anonymous: true,
-      contactInfo: key,   // used as dedup key
-      fullText,
-    },
+  const sourceUrl = post.permalink
+    ? (post.permalink.startsWith('http') ? post.permalink : `https://www.reddit.com${post.permalink}`)
+    : null;
+
+  const res = await ingestTranscriptIdempotent(prisma, {
+    collegeId,
+    sourceType: 'REDDIT',
+    sourceId,
+    sourceUrl,
+    ingestionRunId: INGESTION_RUN_ID,
+    category: profile.category || 'NA',
+    gradField: profile.gradField || 'NA',
+    gender: profile.gender || 'NA',
+    catPercentile: profile.catPercentile || 'NA',
+    workExperience: profile.workExperience || 'NA',
+    panelSize: 0, // 0 = Not sure (do not fabricate default 2)
+    date: post.created_utc ? new Date(post.created_utc * 1000) : new Date(),
+    verdict: profile.verdict || 'NA',
+    fullText,
+    qna: profile.qna,
   });
 
-  // Save Q&A pairs extracted by Gemini
-  if (profile.qna.length > 0) {
-    await prisma.questionAnswer.createMany({
-      data: profile.qna
-        .filter(pair => pair.q?.trim() && pair.a?.trim())
-        .map(pair => ({
-          q: pair.q.trim(),
-          a: pair.a.trim(),
-          transcriptId: created.id,
-        })),
-    });
-  }
-
-  existingKeys.add(key);
-  return true;
+  existingKeys.add(sourceId);
+  return res.inserted;
 }
 
 function hasValidSavedTranscriptShape(fullText: string, profile: ExtractedProfile) {
@@ -1140,25 +1135,24 @@ async function startScraping() {
   console.log(`[Config] Reset DB: ${RESET_BEFORE_SCRAPE}`);
 
   if (RESET_BEFORE_SCRAPE) {
-    console.log('[DB] Clearing previously scraped data...');
-    await prisma.questionAnswer.deleteMany();
-    await prisma.transcript.deleteMany({ where: { contactInfo: { startsWith: 'reddit:' } } });
+    console.log('[DB] Clearing previously scraped Reddit data...');
+    await prisma.transcript.deleteMany({ where: { sourceType: 'REDDIT' } });
     console.log('[DB] Done.');
   }
 
   // ── Auto-Cleanup Blacklisted ──────────────────────────────────────────────
   await cleanupBlacklistedTranscripts();
 
-  // ── Pre-fetch Deduplication Keys ─────────────────────────────────────────
-  console.log('[DB] Fetching existing records for deduplication...');
+  // ── Pre-fetch Deduplication Keys (by sourceType + sourceId) ───────────────
+  console.log('[DB] Fetching existing Reddit sourceIds for deduplication...');
   const existingRecords = await prisma.transcript.findMany({
-    where: { contactInfo: { startsWith: 'reddit:' } },
-    select: { contactInfo: true }
+    where: { sourceType: 'REDDIT', sourceId: { not: null } },
+    select: { sourceId: true },
   });
   const existingKeys = new Set(
-    existingRecords.map(r => r.contactInfo).filter((c): c is string => c !== null)
+    existingRecords.map(r => r.sourceId).filter((c): c is string => c !== null)
   );
-  console.log(`[DB] Found ${existingKeys.size} existing Reddit transcripts.`);
+  console.log(`[DB] Found ${existingKeys.size} existing Reddit transcripts (runId=${INGESTION_RUN_ID}).`);
 
   // ── Collect ────────────────────────────────────────────────────────────────
   const candidates = await collectCandidatePosts();

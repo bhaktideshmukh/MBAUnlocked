@@ -14,6 +14,7 @@ export interface AccountTranscriptSummary {
   collegeName: string;
   dateLabel: string;
   verdictLabel: string;
+  statusLabel: string;
   preview: string;
 }
 
@@ -133,7 +134,10 @@ export default function AccountClient({
               <div key={t.id} className={styles.submissionItem}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <p style={{ color: 'var(--foreground)', fontWeight: 500, margin: '0 0 0.2rem' }}>
-                    {t.collegeName} &bull; {t.dateLabel} &bull; Verdict: {t.verdictLabel}
+                    {t.collegeName} &bull; {t.dateLabel} &bull; Verdict: {t.verdictLabel} &bull;{' '}
+                    <span style={{ color: t.statusLabel === 'Approved' ? '#4ade80' : '#facc15' }}>
+                      {t.statusLabel}
+                    </span>
                   </p>
                   <p style={{ fontSize: '0.84rem', margin: 0 }}>{t.preview}</p>
                 </div>

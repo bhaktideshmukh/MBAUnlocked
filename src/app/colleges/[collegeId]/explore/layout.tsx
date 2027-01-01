@@ -16,7 +16,9 @@ export async function generateMetadata({
     };
   }
 
-  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const count = await prisma.transcript.count({
+    where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+  });
   const title = `Match Your Profile for ${college.name} (${count} Transcripts) | MBAUnlocked`;
   const description = `Enter your category, graduation field, gender, and CAT percentile to find the closest ${college.name} interview transcripts.`;
 

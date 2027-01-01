@@ -14,7 +14,10 @@ function createMockAiDb(options?: {
 
   const db: AiMockDbClient = {
     transcript: {
-      findMany: async () => [],
+      findMany: async ({ where }) => {
+        assert.equal(where.moderationStatus, 'APPROVED');
+        return [];
+      },
     },
     aiPredictionCache: {
       findUnique: async ({ where }) => {

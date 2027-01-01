@@ -11,8 +11,8 @@ export const dynamic = 'force-dynamic';
 
 const getCollegeTranscripts = cache(async (collegeId: string) => {
   return prisma.transcript.findMany({
-    where: { collegeId },
-    include: { questions: true },
+    where: { collegeId, moderationStatus: 'APPROVED' },
+    include: { questions: { orderBy: { position: 'asc' } } },
     orderBy: { date: 'desc' },
   });
 });
@@ -31,7 +31,9 @@ export async function generateMetadata({
     };
   }
 
-  const count = await prisma.transcript.count({ where: { collegeId: college.id } });
+  const count = await prisma.transcript.count({
+    where: { collegeId: college.id, moderationStatus: 'APPROVED' },
+  });
   const label = count === 1 ? '1 Transcript' : `${count} Transcripts`;
   const title = `${college.name} Interview Transcripts (${label}) | MBAUnlocked`;
   const description = `Read ${count} real ${college.name} (${college.city}) MBA interview transcripts. Filter by season, verdict, background, and work experience.`;
@@ -115,6 +117,9 @@ export default async function TranscriptsPage({
         anonymous: t.anonymous,
         contactInfo: t.contactInfo,
         fullText: t.fullText,
+        sourceType: t.sourceType,
+        interviewSeason: t.interviewSeason,
+        interviewYear: t.interviewYear,
         questions: t.questions.map((q) => ({ id: q.id, q: q.q, a: q.a })),
       },
     };

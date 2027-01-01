@@ -12,6 +12,14 @@ export interface SessionPayload {
   name: string;
 }
 
+export interface ActiveUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  createdAt: Date;
+}
+
 export function getSessionCookieOptions(isProd = process.env.NODE_ENV === 'production') {
   return {
     httpOnly: true,
@@ -60,31 +68,37 @@ export interface UserLookupDb {
   user: {
     findUnique: (args: {
       where: { id: string };
-      select: { id: true; name: true; email: true; createdAt: true };
-    }) => Promise<{ id: string; name: string; email: string; createdAt: Date } | null>;
+      select: { id: true; name: true; email: true; role: true; createdAt: true };
+    }) => Promise<ActiveUser | null>;
   };
 }
 
 /**
  * Resolves a session payload against the database so JWTs belonging to
- * deleted accounts are immediately rejected.
+ * deleted accounts are immediately rejected and role is always read from DB.
  */
 export async function resolveActiveUser(
   session: SessionPayload | null,
   db: UserLookupDb = prisma
-) {
+): Promise<ActiveUser | null> {
   if (!session || !session.id) return null;
   try {
     return await db.user.findUnique({
       where: { id: session.id },
-      select: { id: true, name: true, email: true, createdAt: true },
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
     });
   } catch {
     return null;
   }
 }
 
-export async function getAuthenticatedUser(db: UserLookupDb = prisma) {
+export async function getAuthenticatedUser(db: UserLookupDb = prisma): Promise<ActiveUser | null> {
   const session = await getSession();
   return resolveActiveUser(session, db);
+}
+
+export async function requireAdminUser(db: UserLookupDb = prisma): Promise<ActiveUser | null> {
+  const user = await getAuthenticatedUser(db);
+  if (!user || user.role !== 'ADMIN') return null;
+  return user;
 }

@@ -21,6 +21,7 @@ import {
   getDateLabels,
   getSafeExternalHref,
 } from '@/lib/format';
+import { formatSourceLabel } from '@/lib/moderation';
 import SafeMarkdown from './SafeMarkdown';
 import ReportModal from './ReportModal';
 
@@ -41,6 +42,9 @@ export interface TranscriptCardData {
   anonymous?: boolean;
   contactInfo?: string | null;
   fullText?: string | null;
+  sourceType?: string | null;
+  interviewSeason?: string | null;
+  interviewYear?: number | null;
   questions?: { id?: string; q: string; a: string }[];
 }
 
@@ -128,6 +132,7 @@ export default function TranscriptCard({
       </div>
 
       <div className={styles.meta}>
+        <span>Source: {formatSourceLabel(t.sourceType)}</span>
         {interviewDateLabel && seasonYear !== null ? (
           <span>
             <Calendar size={14} aria-hidden="true" /> Interview: {interviewDateLabel} ({seasonYear} season)

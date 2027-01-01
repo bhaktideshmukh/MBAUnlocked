@@ -8,6 +8,7 @@ import { consumeAtomicQuota, rateLimitKeys, RATE_LIMITS } from '@/lib/rate-limit
 import { submissionSchema, zodIssuesToFieldErrors } from '@/lib/schemas';
 import { validateExperienceSubmission } from '@/lib/validation';
 import { createRequestId, logEvent } from '@/lib/errors';
+import { deriveInterviewSeasonFields } from '@/lib/moderation';
 
 export interface AddExperienceResult {
   success?: boolean;
@@ -83,7 +84,9 @@ export async function addExperienceAction(
     }
 
     const linkUser = !validation.data.anonymous && activeUser ? activeUser.id : null;
+    const { interviewSeason, interviewYear } = deriveInterviewSeasonFields(validation.data.date);
 
+    // New community submissions ALWAYS enter as PENDING and are hidden until approved.
     const newTranscript = await prisma.transcript.create({
       data: {
         collegeId: validation.data.collegeId,
@@ -100,6 +103,11 @@ export async function addExperienceAction(
         anonymous: validation.data.anonymous,
         contactInfo: validation.data.contactInfo,
         fullText: validation.data.fullText,
+        sourceType: 'COMMUNITY',
+        moderationStatus: 'PENDING',
+        piiRedactionStatus: 'NOT_CHECKED',
+        interviewSeason,
+        interviewYear,
         userId: linkUser,
       },
     });

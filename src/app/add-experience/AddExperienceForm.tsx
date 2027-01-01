@@ -113,8 +113,11 @@ export default function AddExperienceForm({ initialCollegeId = '' }: { initialCo
     return (
       <div className={styles.container}>
         <div className={styles.successCard}>
-          <h2>Thank You!</h2>
-          <p>Your experience has been securely submitted and will help thousands of MBA aspirants.</p>
+          <h2>Thanks — under review</h2>
+          <p>
+            Your experience has been received and queued for review. It will appear publicly once
+            approved so personal details and formatting are checked first.
+          </p>
           {submittedId && (
             <p style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
               Reference ID: <code>{submittedId}</code>
