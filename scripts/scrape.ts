@@ -778,13 +778,13 @@ async function callGemini(postText: string): Promise<ExtractedProfile | null> {
       if (!Array.isArray(parsed.qna)) parsed.qna = [];
 
       return parsed;
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      const cause = err?.cause ? ` (Cause: ${err.cause})` : '';
+      const cause = err && typeof err === 'object' && 'cause' in err && err.cause ? ` (Cause: ${String(err.cause)})` : '';
       console.warn(`[Gemini] Parse/network error: ${msg}${cause}`);
 
       // Retry on common transient network errors
-      if (attempt < 3 && (msg.includes('fetch failed') || msg.includes('timeout') || err.name === 'AbortError')) {
+      if (attempt < 3 && (msg.includes('fetch failed') || msg.includes('timeout') || (err instanceof Error && err.name === 'AbortError'))) {
         console.log(`[Gemini] Retrying transient error (attempt ${attempt + 1})...`);
         await sleep(waitMs);
         waitMs *= 2;
