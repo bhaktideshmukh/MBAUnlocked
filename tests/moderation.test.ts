@@ -5,6 +5,7 @@ import {
   findAllDuplicateGroupIds,
   findDuplicateCandidateIds,
   formatSourceLabel,
+  resolveBackfillSource,
 } from '../src/lib/moderation';
 import { executeModerationAction, type ModerationDbClient } from '../src/lib/moderation-service';
 
@@ -87,6 +88,21 @@ describe('moderation helpers', () => {
     ];
     assert.deepEqual(findDuplicateCandidateIds(pool[0], pool), ['b']);
     assert.deepEqual(Array.from(findAllDuplicateGroupIds(pool)), ['b']);
+  });
+
+  it('resolveBackfillSource is idempotent after contactInfo is cleared on REDDIT rows', () => {
+    assert.deepEqual(
+      resolveBackfillSource({ contactInfo: 'reddit:abc123', sourceType: 'COMMUNITY', sourceId: null }),
+      { sourceType: 'REDDIT', sourceId: 'abc123', clearContactInfo: true }
+    );
+    assert.deepEqual(
+      resolveBackfillSource({ contactInfo: null, sourceType: 'REDDIT', sourceId: 'abc123' }),
+      { sourceType: 'REDDIT', sourceId: 'abc123', clearContactInfo: false }
+    );
+    assert.deepEqual(
+      resolveBackfillSource({ contactInfo: null, sourceType: 'COMMUNITY', sourceId: null }),
+      { sourceType: 'COMMUNITY', sourceId: null, clearContactInfo: false }
+    );
   });
 });
 

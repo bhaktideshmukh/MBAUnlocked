@@ -36,6 +36,36 @@ export function deriveInterviewSeasonFields(
 }
 
 /**
+ * Idempotently determines backfill source provenance.
+ * Preserves existing sourceType='REDDIT' + sourceId once contactInfo has been cleared.
+ */
+export function resolveBackfillSource(row: {
+  contactInfo?: string | null;
+  sourceType?: string | null;
+  sourceId?: string | null;
+}): { sourceType: 'REDDIT' | 'COMMUNITY'; sourceId: string | null; clearContactInfo: boolean } {
+  if (row.contactInfo && row.contactInfo.startsWith('reddit:')) {
+    return {
+      sourceType: 'REDDIT',
+      sourceId: row.contactInfo.slice('reddit:'.length).trim(),
+      clearContactInfo: true,
+    };
+  }
+  if (row.sourceType === 'REDDIT' && row.sourceId) {
+    return {
+      sourceType: 'REDDIT',
+      sourceId: row.sourceId,
+      clearContactInfo: false,
+    };
+  }
+  return {
+    sourceType: 'COMMUNITY',
+    sourceId: null,
+    clearContactInfo: false,
+  };
+}
+
+/**
  * Normalized text prefix used for duplicate-candidate detection in reports & moderation queue.
  */
 export function normalizeDuplicateSignature(text: string | null | undefined): string {

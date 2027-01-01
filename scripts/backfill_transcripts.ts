@@ -18,7 +18,11 @@
  */
 
 import { PrismaClient } from '@prisma/client';
-import { deriveInterviewSeasonFields, findAllDuplicateGroupIds } from '../src/lib/moderation';
+import {
+  deriveInterviewSeasonFields,
+  findAllDuplicateGroupIds,
+  resolveBackfillSource,
+} from '../src/lib/moderation';
 import { getTodayInIst, MIN_INTERVIEW_YEAR } from '../src/lib/validation';
 
 const prisma = new PrismaClient();
@@ -57,14 +61,17 @@ async function main() {
     heldPendingDup: 0,
     heldPendingDate: 0,
     qaPositioned: 0,
+    rowsNeedingUpdate: 0,
   };
 
   const pendingReasons: Array<{ id: string; collegeId: string; reason: string }> = [];
 
   for (const row of rows) {
-    const isReddit = Boolean(row.contactInfo && row.contactInfo.startsWith('reddit:'));
-    const nextSourceType = isReddit ? 'REDDIT' : 'COMMUNITY';
-    const nextSourceId = isReddit ? row.contactInfo!.slice('reddit:'.length).trim() : null;
+    const {
+      sourceType: nextSourceType,
+      sourceId: nextSourceId,
+      clearContactInfo,
+    } = resolveBackfillSource(row);
 
     const dUtc = Date.UTC(
       row.date.getUTCFullYear(),
@@ -104,18 +111,32 @@ async function main() {
     const qaNeedsUpdate = row.questions.some((q, idx) => q.position !== idx);
     if (qaNeedsUpdate) plan.qaPositioned += row.questions.length;
 
+    const transcriptNeedsUpdate =
+      row.sourceType !== nextSourceType ||
+      row.sourceId !== nextSourceId ||
+      row.moderationStatus !== nextStatus ||
+      row.interviewSeason !== interviewSeason ||
+      row.interviewYear !== interviewYear ||
+      clearContactInfo;
+
+    if (transcriptNeedsUpdate || qaNeedsUpdate) {
+      plan.rowsNeedingUpdate += 1;
+    }
+
     if (APPLY) {
-      await prisma.transcript.update({
-        where: { id: row.id },
-        data: {
-          sourceType: nextSourceType,
-          sourceId: nextSourceId,
-          moderationStatus: nextStatus,
-          interviewSeason,
-          interviewYear,
-          ...(isReddit ? { contactInfo: null } : {}),
-        },
-      });
+      if (transcriptNeedsUpdate) {
+        await prisma.transcript.update({
+          where: { id: row.id },
+          data: {
+            sourceType: nextSourceType,
+            sourceId: nextSourceId,
+            moderationStatus: nextStatus,
+            interviewSeason,
+            interviewYear,
+            ...(clearContactInfo ? { contactInfo: null } : {}),
+          },
+        });
+      }
 
       if (qaNeedsUpdate) {
         for (let idx = 0; idx < row.questions.length; idx += 1) {
@@ -134,6 +155,7 @@ async function main() {
     `Planned moderationStatus -> APPROVED: ${plan.toApprove}, PENDING (dup): ${plan.heldPendingDup}, PENDING (date anomaly): ${plan.heldPendingDate}`
   );
   console.log(`Q&A rows needing position numbering: ${plan.qaPositioned}`);
+  console.log(`Rows needing changes: ${plan.rowsNeedingUpdate}`);
 
   if (pendingReasons.length > 0) {
     console.log('\nRows held as PENDING for moderation review:');
