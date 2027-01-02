@@ -136,7 +136,7 @@ export const SUPPORTED_COLLEGES: CollegeConfig[] = [
   {
     id: 'dms',
     name: 'IIT Delhi (DMS)',
-    aliases: ['iit delhi', 'iitd', 'dms', 'dms iitd', 'department of management studies', 'delhi'],
+    aliases: ['iit delhi', 'iitd', 'dms', 'dms iitd', 'department of management studies'],
     noiseAliases: ['imi', 'imi d', 'imi-d', 'imi-delhi', 'iift', 'iift d', 'iift-d', 'iift-delhi']
   },
   {
