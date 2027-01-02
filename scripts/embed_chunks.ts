@@ -237,19 +237,21 @@ async function main() {
         taskType: 'RETRIEVAL_DOCUMENT',
       });
 
-      await prisma.$transaction(async (tx) => {
-        for (let j = 0; j < batch.length; j += 1) {
-          const literal = formatVectorLiteral(vectors[j], dimension);
-          await tx.$executeRawUnsafe(
-            `UPDATE "TranscriptChunk"
-             SET "embedding" = $1::vector, "embeddingModel" = $2, "updatedAt" = CURRENT_TIMESTAMP
-             WHERE "id" = $3`,
-            literal,
-            model,
-            batch[j].id
-          );
-        }
+      const updateValues: unknown[] = [];
+      const valueTuples = batch.map((c, j) => {
+        const b = j * 3;
+        updateValues.push(c.id, formatVectorLiteral(vectors[j], dimension), model);
+        return `($${b + 1}, $${b + 2}::vector, $${b + 3})`;
       });
+      await prisma.$executeRawUnsafe(
+        `UPDATE "TranscriptChunk" AS c
+         SET "embedding" = v.vec,
+             "embeddingModel" = v.model,
+             "updatedAt" = CURRENT_TIMESTAMP
+         FROM (VALUES ${valueTuples.join(',\n')}) AS v(id, vec, model)
+         WHERE c."id" = v.id`,
+        ...updateValues
+      );
 
       embeddedCount += batch.length;
       cumulativeTokens += batchTokens;
