@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+/**
+ * Locked to the pgvector column definition vector(1024) in prisma/schema.prisma.
+ * Changing this requires a new SQL migration (never allow a silent mismatch).
+ */
+export const SCHEMA_EMBEDDING_DIMENSION = 1024;
+export const DEFAULT_EMBEDDING_PROVIDER = 'voyage' as const;
+export const DEFAULT_VOYAGE_EMBEDDING_MODEL = 'voyage-4-large';
+export const DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
+export const DEFAULT_EMBEDDING_MODEL = DEFAULT_VOYAGE_EMBEDDING_MODEL;
+
+export type EmbeddingProvider = 'voyage' | 'gemini';
+
 const postgresUrlSchema = z
   .string()
   .trim()
@@ -18,6 +30,17 @@ const optionalUrlSchema = z
   )
   .optional();
 
+const embeddingDimensionSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, 'must be a positive integer')
+  .transform((val) => Number(val))
+  .refine(
+    (num) => num === SCHEMA_EMBEDDING_DIMENSION,
+    `must equal ${SCHEMA_EMBEDDING_DIMENSION} to match TranscriptChunk vector(${SCHEMA_EMBEDDING_DIMENSION}); changing dimension requires a schema migration`
+  )
+  .optional();
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: postgresUrlSchema,
@@ -31,6 +54,14 @@ export const envSchema = z.object({
     .trim()
     .regex(/^[a-zA-Z0-9._-]+$/, 'must be a valid Gemini model identifier')
     .optional(),
+  VOYAGE_API_KEY: z.string().trim().min(1).optional(),
+  EMBEDDING_PROVIDER: z.enum(['voyage', 'gemini']).optional(),
+  EMBEDDING_MODEL: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]+$/, 'must be a valid embedding model identifier')
+    .optional(),
+  EMBEDDING_DIMENSION: embeddingDimensionSchema,
   SENTRY_DSN: optionalUrlSchema,
   NEXT_PUBLIC_SENTRY_DSN: optionalUrlSchema,
 });
@@ -47,6 +78,10 @@ export function validateEnv(source: Record<string, string | undefined> = process
   if (normalized.DIRECT_URL === '') normalized.DIRECT_URL = undefined;
   if (normalized.GEMINI_API_KEY === '') normalized.GEMINI_API_KEY = undefined;
   if (normalized.GEMINI_MODEL === '') normalized.GEMINI_MODEL = undefined;
+  if (normalized.VOYAGE_API_KEY === '') normalized.VOYAGE_API_KEY = undefined;
+  if (normalized.EMBEDDING_PROVIDER === '') normalized.EMBEDDING_PROVIDER = undefined;
+  if (normalized.EMBEDDING_MODEL === '') normalized.EMBEDDING_MODEL = undefined;
+  if (normalized.EMBEDDING_DIMENSION === '') normalized.EMBEDDING_DIMENSION = undefined;
   if (normalized.SENTRY_DSN === '') normalized.SENTRY_DSN = undefined;
   if (normalized.NEXT_PUBLIC_SENTRY_DSN === '') normalized.NEXT_PUBLIC_SENTRY_DSN = undefined;
 
