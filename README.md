@@ -1,6 +1,6 @@
 # MBAUnlocked
 
-Community-driven platform for Indian MBA aspirants preparing for WAT-PI interviews across **40 colleges and admission routes** (IIMs, XLRI, FMS, ISB, SPJIMR, MDI, IIFT, IIT management programs, IIM CAP, IIM JAP/SAP, and more).
+Community-driven platform for Indian MBA aspirants preparing for WAT-PI interviews across **41 colleges and admission routes** (IIMs, XLRI, FMS, ISB, SPJIMR, MDI, IIFT, IIT management programs, IIM CAP, IIM JAP/SAP, and more).
 
 ## Architecture Overview
 

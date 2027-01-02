@@ -14,7 +14,7 @@ describe('college registry sync', () => {
     const sortedApp = [...appIds].sort();
     const sortedScraper = [...scraperIds].sort();
     assert.deepEqual(sortedApp, sortedScraper);
-    assert.equal(COLLEGES.length, 40);
+    assert.equal(COLLEGES.length, 41);
   });
 
   it('includes non-empty name and city for every college', () => {

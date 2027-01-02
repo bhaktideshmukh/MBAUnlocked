@@ -44,7 +44,8 @@ export const COLLEGES: CollegeInfo[] = [
   { id: 'kjsomaiya', name: 'K J Somaiya', city: 'Mumbai' },
   { id: 'nmims', name: 'NMIMS Mumbai', city: 'Mumbai' },
   { id: 'iitk', name: 'IIT Kanpur', city: 'Kanpur' },
-  { id: 'iitm', name: 'IIT Madras', city: 'Chennai' }
+  { id: 'iitm', name: 'IIT Madras', city: 'Chennai' },
+  { id: 'iitroorkee', name: 'IIT Roorkee', city: 'Roorkee' }
 ];
 
 export const CATEGORIES = ['General', 'OBC', 'SC', 'ST', 'EWS', 'Pwd', 'NA'];

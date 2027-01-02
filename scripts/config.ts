@@ -264,6 +264,12 @@ export const SUPPORTED_COLLEGES: CollegeConfig[] = [
     name: 'IIT Madras',
     aliases: ['iit madras', 'iitm', 'doms iitm', 'madras'],
     noiseAliases: []
+  },
+  {
+    id: 'iitroorkee',
+    name: 'IIT Roorkee',
+    aliases: ['iit roorkee', 'iitr', 'iit r', 'doms iitr', 'roorkee'],
+    noiseAliases: []
   }
 ];
 
@@ -272,7 +278,6 @@ export const GLOBAL_NOISE = [
   'iim ranchi',
   'iim trichy', 'iim jammu', 'iim sirmaur', 'iim bodhgaya',
   'scmhrd',
-  'iit r', 'iitr', 'roorkee',
   'irma', 'mica',
   'sibmh', 'siu',
   'fore', 'lbsim'
