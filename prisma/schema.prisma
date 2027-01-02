@@ -161,9 +161,9 @@ model TranscriptChunk {
   topicTags      String[]                    @default([])
   chunkText      String
   contentHash    String
-  // Dimension locked to 768 (gemini-embedding-001 with outputDimensionality=768 + L2 normalization).
+  // Dimension locked to 1024 (voyage-4-large with output_dimension=1024 + L2 normalization).
   // Changing dimension requires a new SQL migration.
-  embedding      Unsupported("vector(768)")?
+  embedding      Unsupported("vector(1024)")?
   embeddingModel String?
   createdAt      DateTime                    @default(now())
   updatedAt      DateTime                    @updatedAt

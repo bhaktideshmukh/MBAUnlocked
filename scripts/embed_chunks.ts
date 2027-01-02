@@ -1,25 +1,28 @@
 /**
  * Offline, idempotent chunking + embedding pipeline for MBAUnlocked RAG (PR 6a).
  *
- * Defaults to --dry-run (zero DB writes, zero Gemini API calls).
+ * Default provider: Voyage AI (voyage-4-large, 1024 dims, 200M free tokens).
+ * Also supports EMBEDDING_PROVIDER=gemini behind the same abstraction.
+ * Defaults to --dry-run (zero DB writes, zero API calls).
  * Never logs chunk text, transcript text, or secrets — counts/tokens/cost only.
  *
  * Usage:
  *   npx tsx scripts/embed_chunks.ts                          # dry-run (default)
  *   npx tsx scripts/embed_chunks.ts --apply                  # sync + embed (cap $1.00)
- *   npx tsx scripts/embed_chunks.ts --apply --max-cost-usd 0.50 --batch-size 50
+ *   npx tsx scripts/embed_chunks.ts --apply --max-cost-usd 0.50 --batch-size 100
  */
 import { PrismaClient } from '@prisma/client';
 import { chunkTranscript, type TranscriptChunkCandidate } from '../src/lib/rag/chunker';
 import {
   BATCH_EMBED_COST_PER_1M_TOKENS,
-  embedBatchWithGemini,
+  embedBatch,
   estimateEmbeddingCostUsd,
   estimateTokens,
   formatVectorLiteral,
-  MAX_GEMINI_EMBED_BATCH_SIZE,
+  getProviderMaxBatchSize,
+  getProviderStandardCostPer1M,
+  MAX_VOYAGE_BATCH_TOKENS,
   resolveEmbeddingConfig,
-  STANDARD_EMBED_COST_PER_1M_TOKENS,
 } from '../src/lib/rag/embeddings';
 
 const APPLY = process.argv.includes('--apply');
@@ -28,8 +31,8 @@ function readNumericArg(flag: string, fallback: number): number {
   const idx = process.argv.indexOf(flag);
   if (idx === -1 || idx + 1 >= process.argv.length) return fallback;
   const parsed = Number(process.argv[idx + 1]);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    throw new Error(`Invalid value for ${flag}: must be a positive number.`);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new Error(`Invalid value for ${flag}: must be a non-negative number.`);
   }
   return parsed;
 }
@@ -54,16 +57,48 @@ async function tableExists(prisma: PrismaClient, tableName: string): Promise<boo
   return Boolean(rows[0]?.exists);
 }
 
+function buildTokenBoundedBatches<T extends { chunkText: string }>(
+  items: T[],
+  maxItems: number,
+  maxTokens: number | null
+): T[][] {
+  const batches: T[][] = [];
+  let cur: T[] = [];
+  let curTokens = 0;
+
+  for (const item of items) {
+    const t = estimateTokens(item.chunkText);
+    const exceedsCount = cur.length >= maxItems;
+    const exceedsTokens = maxTokens !== null && cur.length > 0 && curTokens + t > maxTokens;
+    if (exceedsCount || exceedsTokens) {
+      batches.push(cur);
+      cur = [];
+      curTokens = 0;
+    }
+    cur.push(item);
+    curTokens += t;
+  }
+  if (cur.length > 0) batches.push(cur);
+  return batches;
+}
+
 async function main() {
-  // Condition 1: strictly validate EMBEDDING_DIMENSION === 768 before doing anything
-  const { model, dimension } = resolveEmbeddingConfig(process.env);
+  // Strictly validate EMBEDDING_PROVIDER and EMBEDDING_DIMENSION === 1024 before doing anything
+  const { provider, model, dimension } = resolveEmbeddingConfig(process.env);
+  const maxBatchLimit = getProviderMaxBatchSize(provider);
+  const defaultBatchSize = provider === 'voyage' ? 100 : 50;
+  const defaultPaceMs = provider === 'voyage' ? 250 : 1_200;
+
   const maxCostUsd = readNumericArg('--max-cost-usd', 1.0);
-  const rawBatchSize = Math.floor(readNumericArg('--batch-size', 50));
-  const batchSize = Math.min(MAX_GEMINI_EMBED_BATCH_SIZE, Math.max(1, rawBatchSize));
-  const paceMs = Math.max(0, Math.floor(readNumericArg('--pace-ms', 1_200)));
+  const rawBatchSize = Math.floor(readNumericArg('--batch-size', defaultBatchSize));
+  const batchSize = Math.min(maxBatchLimit, Math.max(1, rawBatchSize));
+  const paceMs = Math.floor(readNumericArg('--pace-ms', defaultPaceMs));
+  const costRatePer1M = getProviderStandardCostPer1M(provider);
 
   console.log(`=== PR 6a Chunk & Embed (${APPLY ? 'APPLY MODE' : 'DRY-RUN MODE'}) ===`);
-  console.log(`Model: ${model} | Dimension: ${dimension} | Batch size: ${batchSize} | Max cost USD: $${maxCostUsd.toFixed(4)}`);
+  console.log(
+    `Provider: ${provider} | Model: ${model} | Dimension: ${dimension} | Batch size: ${batchSize} | Max cost USD: $${maxCostUsd.toFixed(4)}`
+  );
 
   const prisma = new PrismaClient();
   try {
@@ -137,8 +172,7 @@ async function main() {
 
     const estTokensAll = candidates.reduce((s, c) => s + estimateTokens(c.chunkText), 0);
     const estTokensToEmbed = toEmbed.reduce((s, c) => s + estimateTokens(c.chunkText), 0);
-    const estCostStd = estimateEmbeddingCostUsd(estTokensToEmbed, STANDARD_EMBED_COST_PER_1M_TOKENS);
-    const estCostBatch = estimateEmbeddingCostUsd(estTokensToEmbed, BATCH_EMBED_COST_PER_1M_TOKENS);
+    const estCostStd = estimateEmbeddingCostUsd(estTokensToEmbed, costRatePer1M);
 
     console.log(`TranscriptChunk table exists: ${hasChunkTable}`);
     console.log(`APPROVED transcripts scanned: ${approvedTranscripts.length}`);
@@ -152,9 +186,16 @@ async function main() {
     console.log(`Chunks unchanged & already embedded: ${unchangedSkipped}`);
     console.log(`Chunks needing embedding: ${toEmbed.length}`);
     console.log(`Estimated tokens to embed (÷4): ${estTokensToEmbed}`);
-    console.log(
-      `Estimated cost -> standard ($0.15/1M): $${estCostStd.toFixed(4)} | batch ($0.075/1M): $${estCostBatch.toFixed(4)}`
-    );
+    if (provider === 'voyage') {
+      console.log(
+        `Estimated list cost -> Voyage ($${costRatePer1M.toFixed(2)}/1M): $${estCostStd.toFixed(4)} (200M free tokens on Voyage AI — expected actual cost: $0.00)`
+      );
+    } else {
+      const estCostBatch = estimateEmbeddingCostUsd(estTokensToEmbed, BATCH_EMBED_COST_PER_1M_TOKENS);
+      console.log(
+        `Estimated cost -> Gemini standard ($${costRatePer1M.toFixed(2)}/1M): $${estCostStd.toFixed(4)} | batch ($0.075/1M): $${estCostBatch.toFixed(4)}`
+      );
+    }
 
     if (!APPLY) {
       console.log('Dry-run complete. Zero writes and zero API calls performed.');
@@ -165,9 +206,10 @@ async function main() {
       throw new Error('TranscriptChunk table does not exist yet. Run prisma migrate deploy first.');
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKeyEnv = provider === 'voyage' ? 'VOYAGE_API_KEY' : 'GEMINI_API_KEY';
+    const apiKey = process.env[apiKeyEnv]?.trim();
     if (!apiKey && toEmbed.length > 0) {
-      throw new Error('GEMINI_API_KEY must be set when running --apply with chunks needing embeddings.');
+      throw new Error(`${apiKeyEnv} must be set when running --apply with EMBEDDING_PROVIDER=${provider}.`);
     }
 
     // 1. Delete stale chunks (non-APPROVED parents or extra positions)
@@ -209,19 +251,24 @@ async function main() {
       console.log(`Synced ${toUpsert.length} new/updated chunks.`);
     }
 
-    // 3. Embed in batches with strict --max-cost-usd guard BEFORE each batch API call
+    // 3. Embed in token-bounded batches with strict --max-cost-usd guard BEFORE each batch API call
+    const batches = buildTokenBoundedBatches(
+      toEmbed,
+      batchSize,
+      provider === 'voyage' ? MAX_VOYAGE_BATCH_TOKENS : null
+    );
     let embeddedCount = 0;
     let cumulativeTokens = 0;
     let cumulativeCostUsd = 0;
 
-    for (let i = 0; i < toEmbed.length; i += batchSize) {
-      const batch = toEmbed.slice(i, i + batchSize);
+    for (let bIdx = 0; bIdx < batches.length; bIdx += 1) {
+      const batch = batches[bIdx];
       const batchTokens = batch.reduce((s, c) => s + estimateTokens(c.chunkText), 0);
-      const batchCostUsd = estimateEmbeddingCostUsd(batchTokens, STANDARD_EMBED_COST_PER_1M_TOKENS);
+      const batchCostUsd = estimateEmbeddingCostUsd(batchTokens, costRatePer1M);
 
       if (cumulativeCostUsd + batchCostUsd > maxCostUsd) {
         console.error(
-          `ABORTED before batch ${Math.floor(i / batchSize) + 1}: projected cost $${(
+          `ABORTED before batch ${bIdx + 1}/${batches.length}: projected list cost $${(
             cumulativeCostUsd + batchCostUsd
           ).toFixed(4)} exceeds --max-cost-usd $${maxCostUsd.toFixed(4)}. Progress saved (${embeddedCount}/${toEmbed.length} embedded).`
         );
@@ -229,12 +276,13 @@ async function main() {
         return;
       }
 
-      const vectors = await embedBatchWithGemini({
+      const vectors = await embedBatch({
+        provider,
         texts: batch.map((c) => c.chunkText),
         apiKey: apiKey!,
         model,
         dimension,
-        taskType: 'RETRIEVAL_DOCUMENT',
+        kind: 'document',
       });
 
       const updateValues: unknown[] = [];
@@ -257,10 +305,10 @@ async function main() {
       cumulativeTokens += batchTokens;
       cumulativeCostUsd += batchCostUsd;
       console.log(
-        `  Embedded ${embeddedCount}/${toEmbed.length} | tokens: ${cumulativeTokens} | est cost: $${cumulativeCostUsd.toFixed(4)}`
+        `  Embedded ${embeddedCount}/${toEmbed.length} (batch ${bIdx + 1}/${batches.length}) | tokens: ${cumulativeTokens} | est list cost: $${cumulativeCostUsd.toFixed(4)}`
       );
 
-      if (i + batchSize < toEmbed.length && paceMs > 0) {
+      if (bIdx + 1 < batches.length && paceMs > 0) {
         await new Promise((r) => setTimeout(r, paceMs));
       }
     }
@@ -269,7 +317,7 @@ async function main() {
       `SELECT count(*)::int AS total, count(*) FILTER (WHERE "embedding" IS NOT NULL)::int AS embedded FROM "TranscriptChunk"`
     );
     console.log(
-      `Done. TranscriptChunk rows: ${totalInDb[0].total} | Embedded: ${totalInDb[0].embedded} | Run est cost: $${cumulativeCostUsd.toFixed(4)}`
+      `Done. TranscriptChunk rows: ${totalInDb[0].total} | Embedded: ${totalInDb[0].embedded} | Run est list cost: $${cumulativeCostUsd.toFixed(4)}`
     );
   } finally {
     await prisma.$disconnect();
