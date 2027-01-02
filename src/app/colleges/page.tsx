@@ -10,11 +10,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: `Browse ${COLLEGES.length} Colleges & Admission Routes | MBAUnlocked`,
   description:
-    'Explore real MBA WAT-PI interview transcripts across 40 colleges and admission routes (including IIMs, XLRI, FMS, ISB, SPJIMR, IITs, CAP, and JAP/SAP) with live counts and season info.',
+    `Explore real MBA WAT-PI interview transcripts across ${COLLEGES.length} colleges and admission routes (including IIMs, XLRI, FMS, ISB, SPJIMR, IITs, CAP, and JAP/SAP) with live counts and season info.`,
   openGraph: {
     title: `Browse ${COLLEGES.length} Colleges & Admission Routes | MBAUnlocked`,
     description:
-      'Explore real MBA WAT-PI interview transcripts across 40 colleges and admission routes with live transcript counts, city search, and sorting.',
+      `Explore real MBA WAT-PI interview transcripts across ${COLLEGES.length} colleges and admission routes with live transcript counts, city search, and sorting.`,
     type: 'website',
   },
 };

@@ -23,7 +23,7 @@ describe('consent button & dropdown rendering', async () => {
   const { default: AddExperienceForm } = await import('../src/app/add-experience/AddExperienceForm');
   const { COLLEGES } = await import('../src/lib/data');
 
-  it('AiMockWorkspace disables submit button before consent, has no duplicate "Prefer not to say", and uses all 40 COLLEGES', () => {
+  it('AiMockWorkspace disables submit button before consent, has no duplicate "Prefer not to say", and uses all COLLEGES', () => {
     const html = renderToStaticMarkup(React.createElement(AiMockWorkspace));
 
     assert.match(html, /<button[^>]*type="submit"[^>]*disabled=""/);
