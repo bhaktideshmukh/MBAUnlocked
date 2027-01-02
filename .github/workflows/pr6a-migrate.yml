@@ -1,0 +1,50 @@
+name: PR 6a Migrate (TranscriptChunk + pgvector)
+
+on:
+  push:
+    branches: [pr6a-rag-chunks]
+    paths: ['.github/workflows/pr6a-migrate.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr6a-migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+    steps:
+      - name: Checkout pr6a-rag-chunks
+        uses: actions/checkout@v4
+        with:
+          ref: pr6a-rag-chunks
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify required secrets are set
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$DIRECT_URL" ]; then
+            echo "ERROR: DATABASE_URL and DIRECT_URL repository secrets must both be set."
+            exit 1
+          fi
+
+      - name: Deploy PR 6a migration
+        run: npx prisma migrate deploy
+
+      - name: Verify migration status
+        run: npx prisma migrate status
