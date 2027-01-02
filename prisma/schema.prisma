@@ -62,6 +62,7 @@ model Transcript {
   contactInfo        String?
   fullText           String?              // Raw unedited transcript text
   questions          QuestionAnswer[]
+  chunks             TranscriptChunk[]
 
   // Provenance & ingestion traceability
   sourceType         TranscriptSourceType @default(COMMUNITY)
@@ -149,4 +150,24 @@ model ModerationAuditLog {
 
   @@index([targetType, targetId])
   @@index([actorUserId, createdAt])
+}
+
+model TranscriptChunk {
+  id             String                      @id
+  transcriptId   String
+  transcript     Transcript                  @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  collegeId      String
+  position       Int
+  topicTags      String[]                    @default([])
+  chunkText      String
+  contentHash    String
+  // Dimension locked to 768 (gemini-embedding-001 with outputDimensionality=768 + L2 normalization).
+  // Changing dimension requires a new SQL migration.
+  embedding      Unsupported("vector(768)")?
+  embeddingModel String?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+
+  @@unique([transcriptId, position])
+  @@index([collegeId])
 }

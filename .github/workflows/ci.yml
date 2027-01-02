@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: ['pr5-*']
+    branches: ['pr5-*', 'pr6a-*']
 
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci_password
@@ -101,6 +101,9 @@ jobs:
 
       - name: Apply migrations to ephemeral Postgres
         run: npx prisma migrate deploy
+
+      - name: Verify migration status
+        run: npx prisma migrate status
 
       - name: Seed E2E fixtures (local DB only)
         run: npx tsx scripts/seed_e2e.ts
