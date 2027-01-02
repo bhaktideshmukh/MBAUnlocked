@@ -41,6 +41,15 @@ const embeddingDimensionSchema = z
   )
   .optional();
 
+const optionalBoundedIntSchema = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'must be a positive integer')
+    .transform((val) => Number(val))
+    .refine((num) => num >= min && num <= max, `must be between ${min} and ${max}`)
+    .optional();
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: postgresUrlSchema,
@@ -62,11 +71,24 @@ export const envSchema = z.object({
     .regex(/^[a-zA-Z0-9._-]+$/, 'must be a valid embedding model identifier')
     .optional(),
   EMBEDDING_DIMENSION: embeddingDimensionSchema,
+  RAG_ENABLED: z.enum(['true', 'false']).optional(),
+  RAG_TOP_K: optionalBoundedIntSchema(1, 20),
+  RAG_MAX_PER_TRANSCRIPT: optionalBoundedIntSchema(1, 10),
   SENTRY_DSN: optionalUrlSchema,
   NEXT_PUBLIC_SENTRY_DSN: optionalUrlSchema,
 });
 
 export type ValidatedEnv = z.infer<typeof envSchema>;
+
+/**
+ * Feature flag for PR 6b hybrid RAG retrieval + grounded generation.
+ * Defaults to false (exact legacy behaviour) unless explicitly set to "true".
+ */
+export function isRagEnabled(
+  source: Record<string, string | undefined> = process.env
+): boolean {
+  return source.RAG_ENABLED?.trim().toLowerCase() === 'true';
+}
 
 /**
  * Validates required environment variables using Zod without ever logging secret values.
@@ -82,6 +104,9 @@ export function validateEnv(source: Record<string, string | undefined> = process
   if (normalized.EMBEDDING_PROVIDER === '') normalized.EMBEDDING_PROVIDER = undefined;
   if (normalized.EMBEDDING_MODEL === '') normalized.EMBEDDING_MODEL = undefined;
   if (normalized.EMBEDDING_DIMENSION === '') normalized.EMBEDDING_DIMENSION = undefined;
+  if (normalized.RAG_ENABLED === '') normalized.RAG_ENABLED = undefined;
+  if (normalized.RAG_TOP_K === '') normalized.RAG_TOP_K = undefined;
+  if (normalized.RAG_MAX_PER_TRANSCRIPT === '') normalized.RAG_MAX_PER_TRANSCRIPT = undefined;
   if (normalized.SENTRY_DSN === '') normalized.SENTRY_DSN = undefined;
   if (normalized.NEXT_PUBLIC_SENTRY_DSN === '') normalized.NEXT_PUBLIC_SENTRY_DSN = undefined;
 

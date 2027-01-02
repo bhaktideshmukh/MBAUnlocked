@@ -15,6 +15,8 @@ import {
   zodIssuesToFieldErrors,
 } from '@/lib/schemas';
 import { handleAiMockGeneration } from '@/lib/ai-mock-service';
+import { isRagEnabled } from '@/lib/env';
+import { resolveEmbeddingConfig } from '@/lib/rag/embeddings';
 
 const AI_DB_TIMEOUT_MS = 5_000;
 
@@ -62,6 +64,11 @@ export async function POST(req: Request) {
       'AI user lookup'
     );
 
+    const ragEnabled = isRagEnabled();
+    const embedConfig = ragEnabled ? resolveEmbeddingConfig() : null;
+    const rawTopK = Number(process.env.RAG_TOP_K);
+    const rawMaxPerTranscript = Number(process.env.RAG_MAX_PER_TRANSCRIPT);
+
     const result = await handleAiMockGeneration({
       db: prisma,
       input: parsed.data,
@@ -69,8 +76,19 @@ export async function POST(req: Request) {
       activeUserId: activeUser?.id ?? null,
       apiKey: process.env.GEMINI_API_KEY,
       model: process.env.GEMINI_MODEL,
+      ragEnabled,
+      voyageApiKey: process.env.VOYAGE_API_KEY,
+      embeddingProvider: embedConfig?.provider,
+      embeddingModel: embedConfig?.model,
+      embeddingDimension: embedConfig?.dimension,
+      topK: Number.isInteger(rawTopK) && rawTopK >= 1 && rawTopK <= 20 ? rawTopK : undefined,
+      maxPerTranscript:
+        Number.isInteger(rawMaxPerTranscript) && rawMaxPerTranscript >= 1 && rawMaxPerTranscript <= 10
+          ? rawMaxPerTranscript
+          : undefined,
       requestId,
-      log: ({ level, event }) =>
+      log: ({ level, event, requestId: _ignoredReqId, ...metrics }) => {
+        void _ignoredReqId;
         logEvent({
           level,
           requestId,
@@ -79,7 +97,9 @@ export async function POST(req: Request) {
           status: 200,
           latencyMs: Date.now() - startedAt,
           event,
-        }),
+          ...metrics,
+        });
+      },
     });
 
     return NextResponse.json(result, {

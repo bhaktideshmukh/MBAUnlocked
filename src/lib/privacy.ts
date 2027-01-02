@@ -1,8 +1,10 @@
-export const PRIVACY_LAST_UPDATED = '31 December 2026';
+export const PRIVACY_LAST_UPDATED = '2 January 2027';
 export const CONTACT_LINKEDIN_URL = 'https://www.linkedin.com/in/bhakti-deshmukh-a4502b217/';
 export const GOOGLE_GEMINI_TERMS_URL = 'https://ai.google.dev/gemini-api/terms';
 export const GOOGLE_PRIVACY_POLICY_URL = 'https://policies.google.com/privacy';
 export const GOOGLE_TERMS_URL = 'https://policies.google.com/terms';
+export const VOYAGE_PRIVACY_POLICY_URL = 'https://www.voyageai.com/privacy';
+export const VOYAGE_TERMS_URL = 'https://www.voyageai.com/tos';
 
 export const AI_SAMPLE_QUESTIONS: string[] = [
   'Walk me through your undergraduate major and explain one concept that still fascinates you.',

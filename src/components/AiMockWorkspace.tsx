@@ -20,8 +20,27 @@ import {
   formatAiDropdownLabel,
   GOOGLE_GEMINI_TERMS_URL,
   GOOGLE_PRIVACY_POLICY_URL,
+  VOYAGE_PRIVACY_POLICY_URL,
+  VOYAGE_TERMS_URL,
 } from '@/lib/privacy';
 import { extractApiErrorMessage } from '@/lib/api-error-client';
+
+type RetrievalMode = 'hybrid' | 'vector' | 'fts' | 'sampled' | 'none';
+
+interface QuestionDetail {
+  question: string;
+  whyAsked: string;
+  sourceIds: string[];
+}
+
+interface RetrievalSource {
+  id: string;
+  transcriptId: string;
+  collegeId: string;
+  collegeName: string;
+  year: number | null;
+  snippet: string;
+}
 
 interface AiMockWorkspaceProps {
   fixedCollegeId?: string;
@@ -54,11 +73,14 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
   const [consentError, setConsentError] = useState('');
   const [loading, setLoading] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
+  const [questionDetails, setQuestionDetails] = useState<QuestionDetail[]>([]);
+  const [sources, setSources] = useState<RetrievalSource[]>([]);
   const [meta, setMeta] = useState<{
     limitReached?: boolean;
     fallback?: boolean;
     groundedInPastTranscripts?: boolean;
     contextQuestionCount?: number;
+    retrievalMode?: RetrievalMode;
   } | null>(null);
   const [error, setError] = useState('');
 
@@ -118,11 +140,13 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
     setError('');
     setConsentError('');
     setQuestions([]);
+    setQuestionDetails([]);
+    setSources([]);
     setMeta(null);
 
     if (!consent) {
       setConsentError(
-        'Please tick the consent box confirming you understand your inputs will be sent to Google Gemini.'
+        'Please tick the consent box confirming you understand your inputs may be sent to Voyage AI and Google Gemini.'
       );
       return;
     }
@@ -155,11 +179,17 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
 
       if (Array.isArray(data.questions)) {
         setQuestions(data.questions);
+        setQuestionDetails(Array.isArray(data.questionDetails) ? data.questionDetails : []);
+        setSources(Array.isArray(data.sources) ? data.sources : []);
         setMeta({
           limitReached: Boolean(data.limitReached),
           fallback: Boolean(data.fallback),
           groundedInPastTranscripts: Boolean(data.groundedInPastTranscripts),
           contextQuestionCount: Number(data.contextQuestionCount || 0),
+          retrievalMode:
+            typeof data.retrievalMode === 'string'
+              ? (data.retrievalMode as RetrievalMode)
+              : undefined,
         });
       } else {
         throw new Error('Invalid response format');
@@ -591,13 +621,13 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
             <Info size={18} style={{ flexShrink: 0, color: 'var(--accent-primary)', marginTop: '0.1rem' }} aria-hidden="true" />
             <div>
               <p style={{ margin: '0 0 0.45rem', color: 'var(--foreground)' }}>
-                <strong>How this works &amp; what is sent to Google Gemini:</strong>
+                <strong>How this works &amp; what is sent to third-party AI services:</strong>
               </p>
               <p style={{ margin: '0 0 0.4rem' }}>
-                When you generate questions, the profile fields, SOP text, and CV text you enter above are sent to <strong>Google Gemini</strong>. Where past transcript Q&amp;A rows exist for the selected college, up to 5 transcripts&rsquo; questions are also included as style context; otherwise generation is profile-only.
+                When grounded retrieval is enabled, compact profile and keyword terms derived from your inputs are sent to <strong>Voyage AI</strong> to find relevant past approved interview excerpts for the selected college. Your profile fields, SOP text, CV text, and those excerpts (when available) are then sent to <strong>Google Gemini</strong> to generate practice questions. If no excerpts are found, generation is profile-only.
               </p>
               <p style={{ margin: '0 0 0.4rem' }}>
-                Our database stores a one-way cryptographic hash of your inputs with the generated questions in a cache table and stores your IP address (or account ID when signed in) in rate-limit records to enforce the daily limit of <strong>3 AI-generated sets per IP per 24 hours when signed out, or 5 per account per 24 hours when signed in</strong>. Cached repeats and generic fallback responses do not count toward your quota.
+                Our database stores a one-way cryptographic hash of your inputs with generated questions in a cache table (~14 days), a one-way hash plus numeric vector in a query-embedding cache table (~7 days, no raw query text), and your IP address (or account ID when signed in) in rate-limit records (~48 hours) to enforce the daily limit of <strong>3 AI-generated sets per IP per 24 hours when signed out, or 5 per account per 24 hours when signed in</strong>. Cached repeats and generic fallback responses do not count toward your quota.
               </p>
               <p style={{ margin: 0 }}>
                 Read our{' '}
@@ -608,9 +638,17 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
                 <a href={GOOGLE_GEMINI_TERMS_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
                   Google Gemini API Terms
                 </a>
-                , and{' '}
+                ,{' '}
                 <a href={GOOGLE_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
                   Google Privacy Policy
+                </a>
+                ,{' '}
+                <a href={VOYAGE_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  Voyage AI Privacy Policy
+                </a>
+                , and{' '}
+                <a href={VOYAGE_TERMS_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  Voyage AI Terms
                 </a>
                 .
               </p>
@@ -641,7 +679,7 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
               style={{ marginTop: '0.2rem' }}
             />
             <span>
-              I consent to sending the profile, SOP, and CV text I entered above to Google Gemini to generate mock interview questions, and I have removed confidential or third-party personal identifiers. *
+              I consent to sending compact query terms to Voyage AI (when grounded search is active) and the profile, SOP, and CV text I entered above to Google Gemini to generate mock interview questions, and I have removed confidential or third-party personal identifiers. *
             </span>
           </label>
           {consentError && (
@@ -690,33 +728,142 @@ export default function AiMockWorkspace({ fixedCollegeId }: AiMockWorkspaceProps
               ? 'Daily AI generation limit reached (3 per IP when signed out, or 5 per account when signed in, per 24 hours). Showing generic sample questions — these are not AI-generated or personalised.'
               : meta?.fallback
               ? 'Showing generic sample questions (not AI-generated or personalised) because the AI service is currently unavailable. Your quota was not consumed.'
+              : meta?.retrievalMode === 'hybrid'
+              ? `Grounded using ${sources.length} past approved transcript excerpt${sources.length === 1 ? '' : 's'} for ${activeCollege?.name ?? 'this college'} (hybrid semantic + keyword search).`
+              : meta?.retrievalMode === 'vector'
+              ? `Grounded using ${sources.length} past approved transcript excerpt${sources.length === 1 ? '' : 's'} for ${activeCollege?.name ?? 'this college'} (semantic search).`
+              : meta?.retrievalMode === 'fts'
+              ? `Grounded using ${sources.length} past approved transcript excerpt${sources.length === 1 ? '' : 's'} for ${activeCollege?.name ?? 'this college'} (keyword search fallback).`
               : meta?.groundedInPastTranscripts
               ? `Generated with context from ${meta.contextQuestionCount} past Q&A items for ${activeCollege?.name ?? 'this college'}.`
-              : `Generated from your profile only (no structured Q&A rows were found for ${activeCollege?.name ?? 'this college'}).`}
+              : `Generated from your profile only (no matching past transcript excerpts were available for ${activeCollege?.name ?? 'this college'}).`}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginBottom: '1.75rem' }}>
-            {questions.map((q, idx) => (
-              <div
-                key={idx}
+            {questions.map((q, idx) => {
+              const detail = questionDetails[idx];
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    padding: '1.25rem 1.4rem',
+                    background: 'var(--surface-1)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--radius-md)',
+                    borderLeft: '4px solid var(--accent-primary)',
+                  }}
+                >
+                  <p style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.5 }}>{q}</p>
+                  {detail?.whyAsked && (
+                    <p
+                      style={{
+                        margin: '0.45rem 0 0',
+                        fontSize: '0.84rem',
+                        color: 'var(--text-muted)',
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {detail.whyAsked}
+                    </p>
+                  )}
+                  {detail?.sourceIds && detail.sourceIds.length > 0 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '0.35rem',
+                        marginTop: '0.55rem',
+                      }}
+                    >
+                      {detail.sourceIds.map((sid) => (
+                        <a
+                          key={sid}
+                          href={`#source-${sid}`}
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            padding: '0.15rem 0.45rem',
+                            borderRadius: '999px',
+                            background: 'rgba(139, 92, 246, 0.14)',
+                            border: '1px solid rgba(139, 92, 246, 0.35)',
+                            color: 'var(--accent-primary)',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          {sid}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {sources.length > 0 && !meta?.fallback && (
+            <section
+              aria-label="Sources referenced"
+              style={{
+                marginBottom: '1.75rem',
+                padding: '1.15rem 1.35rem',
+                background: 'var(--surface-1)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
+              <h3 style={{ fontSize: '1rem', margin: '0 0 0.75rem', color: 'var(--foreground)' }}>
+                Sources referenced ({sources.length})
+              </h3>
+              <ul
                 style={{
-                  padding: '1.25rem 1.4rem',
-                  background: 'var(--surface-1)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--radius-md)',
-                  borderLeft: '4px solid var(--accent-primary)',
+                  listStyle: 'none',
+                  padding: 0,
+                  margin: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.65rem',
                 }}
               >
-                <p style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.5 }}>{q}</p>
-              </div>
-            ))}
-          </div>
+                {sources.map((src) => (
+                  <li
+                    key={src.id}
+                    id={`source-${src.id}`}
+                    style={{
+                      fontSize: '0.84rem',
+                      lineHeight: 1.45,
+                      color: 'var(--text-muted)',
+                      paddingBottom: '0.55rem',
+                      borderBottom: '1px solid var(--border-color)',
+                    }}
+                  >
+                    <div style={{ marginBottom: '0.2rem', color: 'var(--foreground)' }}>
+                      <strong style={{ color: 'var(--accent-primary)', marginRight: '0.4rem' }}>
+                        [{src.id}]
+                      </strong>
+                      {src.collegeName}
+                      {src.year ? ` · ${src.year}` : ''}
+                      {' · '}
+                      <Link
+                        href={`/colleges/${src.collegeId}/transcripts`}
+                        style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}
+                      >
+                        Browse transcripts
+                      </Link>
+                    </div>
+                    <span>{src.snippet}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => {
                 setQuestions([]);
+                setQuestionDetails([]);
+                setSources([]);
                 setMeta(null);
               }}
               className="btn btn-secondary"

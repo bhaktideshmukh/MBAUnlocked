@@ -68,6 +68,18 @@ export interface LogEntry {
   latencyMs: number;
   code?: string;
   event?: string;
+  // Safe numeric / enum telemetry for RAG & AI (never user content or text)
+  retrievalMode?: 'hybrid' | 'vector' | 'fts' | 'sampled' | 'none';
+  embedCacheHit?: boolean;
+  vectorHits?: number;
+  ftsHits?: number;
+  selectedChunks?: number;
+  promptTokensEst?: number;
+  outputTokensEst?: number;
+  embeddingModel?: string;
+  llmModel?: string;
+  invalidSourceIdsStripped?: number;
+  estCostUsd?: number;
 }
 
 /**

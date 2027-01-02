@@ -183,6 +183,26 @@ export const geminiQuestionsSchema = z
   .max(15);
 
 /**
+ * Strict schema for grounded RAG question output (PR 6b).
+ */
+export const groundedQuestionItemSchema = z.object({
+  question: z.string().trim().min(5).max(500),
+  whyAsked: z.string().trim().min(5).max(300),
+  sourceIds: z
+    .array(z.string().trim().regex(/^S\d+$/))
+    .max(4)
+    .optional()
+    .default([]),
+});
+
+export const groundedQuestionsResponseSchema = z
+  .array(groundedQuestionItemSchema)
+  .min(3)
+  .max(15);
+
+export type GroundedQuestionItem = z.infer<typeof groundedQuestionItemSchema>;
+
+/**
  * Converts Zod validation issues into a flat `{ field: message }` map for inline UI display.
  */
 export function zodIssuesToFieldErrors(error: z.ZodError): Record<string, string> {

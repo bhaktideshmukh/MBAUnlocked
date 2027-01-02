@@ -171,3 +171,13 @@ model TranscriptChunk {
   @@unique([transcriptId, position])
   @@index([collegeId])
 }
+
+model QueryEmbeddingCache {
+  queryHash      String                       @id
+  embedding      Unsupported("vector(1024)")
+  embeddingModel String
+  createdAt      DateTime                     @default(now())
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}

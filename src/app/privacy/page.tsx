@@ -7,6 +7,8 @@ import {
   GOOGLE_PRIVACY_POLICY_URL,
   GOOGLE_TERMS_URL,
   PRIVACY_LAST_UPDATED,
+  VOYAGE_PRIVACY_POLICY_URL,
+  VOYAGE_TERMS_URL,
 } from '@/lib/privacy';
 
 export const metadata: Metadata = {
@@ -109,6 +111,11 @@ export default function PrivacyPage() {
                 <td><strong>Private</strong></td>
                 <td>Stores a one-way cryptographic hash of your AI form inputs, target college, and the generated questions. Raw SOP/CV text is not stored in this cache table.</td>
               </tr>
+              <tr>
+                <td>Query-embedding cache table</td>
+                <td><strong>Private</strong></td>
+                <td>Stores a one-way hash (scoped to embedding provider, model, dimension, and normalized query terms) and its numeric search vector only. No raw profile, SOP, or CV text is stored.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -120,17 +127,36 @@ export default function PrivacyPage() {
       </section>
 
       <section className={styles.section}>
-        <h2>3. AI Mock Questions &amp; Google Gemini</h2>
+        <h2>3. AI Mock Questions, Voyage AI &amp; Google Gemini</h2>
         <p>
-          When you submit the AI Mock Questions form with consent, the profile fields, SOP text,
-          and resume/CV text you enter (along with up to 5 past transcripts&rsquo; Q&amp;A for the
-          selected college, when available) are sent to <strong>Google Gemini</strong> to generate
-          mock interview questions.
+          When you submit the AI Mock Questions form with consent, two third-party AI services
+          may process your inputs:
+        </p>
+        <ul>
+          <li>
+            <strong>Voyage AI (semantic search embeddings):</strong> when grounded retrieval is
+            enabled, a compact normalized query built from your target college, structured profile
+            facets (such as graduation field, stream, work-experience band, and company), and
+            short keyword extracts from your SOP/CV is sent to <strong>Voyage AI</strong> to
+            generate a numeric vector for finding relevant past interview excerpts. We cache only
+            a one-way hash and the numeric vector (no raw query text) to limit repeat calls.
+          </li>
+          <li>
+            <strong>Google Gemini (question generation):</strong> the profile fields, SOP text,
+            and resume/CV text you enter (along with relevant past approved transcript excerpts
+            for the selected college, when available) are sent to <strong>Google Gemini</strong>{' '}
+            to generate mock interview questions.
+          </li>
+        </ul>
+        <p>
+          We do not log raw profile, SOP, CV, query, or generated-question text in application
+          logs (logs record operational metadata such as IDs, token estimates, latency, model
+          names, and retrieval mode only). Do not paste confidential employer documents, government
+          IDs, phone numbers, or other people&rsquo;s personal information.
         </p>
         <p>
-          Do not paste confidential employer documents, government IDs, phone numbers, or other
-          people&rsquo;s personal information. Please review Google&rsquo;s own terms and privacy
-          policy to understand how Google processes API requests:
+          MBAUnlocked does not control how third-party AI providers retain or handle API requests.
+          Please review their terms and privacy policies directly:
         </p>
         <ul>
           <li>
@@ -148,6 +174,16 @@ export default function PrivacyPage() {
               Google Terms of Service
             </a>
           </li>
+          <li>
+            <a href={VOYAGE_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">
+              Voyage AI Privacy Policy
+            </a>
+          </li>
+          <li>
+            <a href={VOYAGE_TERMS_URL} target="_blank" rel="noopener noreferrer">
+              Voyage AI Terms of Service
+            </a>
+          </li>
         </ul>
       </section>
 
@@ -158,11 +194,13 @@ export default function PrivacyPage() {
           not set third-party advertising cookies.
         </p>
         <p>
-          Rate-limit records are typically deleted within <strong>48 hours</strong>, and AI cache
-          table rows are typically deleted within <strong>14 days</strong>, via periodic
-          best-effort cleanup (exact timing depends on site traffic). Transcripts, accounts, and
-          moderation reports have no automated purge schedule and remain stored until deleted
-          through your Account page or manually removed following a request.
+          Rate-limit records are typically deleted within <strong>48 hours</strong>,
+          query-embedding cache table rows expire and are typically deleted within{' '}
+          <strong>7 days</strong>, and AI question cache table rows are typically deleted within{' '}
+          <strong>14 days</strong>, via periodic best-effort cleanup (exact timing depends on site
+          traffic). Transcripts, accounts, and moderation reports have no automated purge schedule
+          and remain stored until deleted through your Account page or manually removed following
+          a request.
         </p>
       </section>
 

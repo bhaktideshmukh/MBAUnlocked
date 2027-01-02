@@ -22,6 +22,10 @@ describe('maybePurgeExpiredRows', () => {
       { id: 'old-cache', createdAt: new Date(now.getTime() - AI_CACHE_TTL_MS - 60_000) },
       { id: 'fresh-cache', createdAt: new Date(now.getTime() - AI_CACHE_TTL_MS + 60_000) },
     ];
+    const queryCacheRows = [
+      { queryHash: 'old-qvec', expiresAt: new Date(now.getTime() - 60_000) },
+      { queryHash: 'fresh-qvec', expiresAt: new Date(now.getTime() + 60_000) },
+    ];
 
     const db: PurgeDbClient = {
       $executeRaw: async (strings, ...values) => {
@@ -41,6 +45,13 @@ describe('maybePurgeExpiredRows', () => {
           }
           return before - cacheRows.length;
         }
+        if (sql.includes('"QueryEmbeddingCache"')) {
+          const before = queryCacheRows.length;
+          for (let i = queryCacheRows.length - 1; i >= 0; i -= 1) {
+            if (queryCacheRows[i].expiresAt < cutoff) queryCacheRows.splice(i, 1);
+          }
+          return before - queryCacheRows.length;
+        }
         return 0;
       },
     };
@@ -49,8 +60,10 @@ describe('maybePurgeExpiredRows', () => {
     assert.equal(first.ran, true);
     assert.equal(first.deletedRateLimits, 1);
     assert.equal(first.deletedAiCache, 1);
+    assert.equal(first.deletedQueryCache, 1);
     assert.deepEqual(rateLimits.map((r) => r.ip), ['fresh-rl']);
     assert.deepEqual(cacheRows.map((c) => c.id), ['fresh-cache']);
+    assert.deepEqual(queryCacheRows.map((q) => q.queryHash), ['fresh-qvec']);
 
     // Within throttle window: skipped
     const throttled = await maybePurgeExpiredRows(db, new Date(now.getTime() + 1000));

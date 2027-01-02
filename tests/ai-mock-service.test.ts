@@ -8,7 +8,7 @@ function createMockAiDb(options?: {
   initialQuota?: Map<string, number>;
 }) {
   const quotaCounts = options?.initialQuota ?? new Map<string, number>();
-  const cacheStore = new Map<string, string[]>();
+  const cacheStore = new Map<string, unknown>();
   const reserveCalls: Array<{ key: string; limit: number }> = [];
   const releaseCalls: string[] = [];
 
